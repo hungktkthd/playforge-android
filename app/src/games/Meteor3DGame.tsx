@@ -437,9 +437,9 @@ export const Meteor3DGame: React.FC<Meteor3DGameProps> = ({
 
         // Survival score
         st.survAccum += dt;
-        if (st.survAccum >= 0.8) {
-          st.survAccum -= 0.8;
-          addPoints(10);
+        if (st.survAccum >= 0.5) {
+          st.survAccum -= 0.5;
+          addPoints(5);
         }
 
         // Spawns

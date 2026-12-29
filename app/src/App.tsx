@@ -216,6 +216,12 @@ const Tower3DGame = lazy(() =>
 const Meteor3DGame = lazy(() =>
   import('./games/Meteor3DGame').then((m) => ({ default: m.Meteor3DGame }))
 );
+const Knife3DGame = lazy(() =>
+  import('./games/Knife3DGame').then((m) => ({ default: m.Knife3DGame }))
+);
+const Pipes3DGame = lazy(() =>
+  import('./games/Pipes3DGame').then((m) => ({ default: m.Pipes3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -286,6 +292,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'checkers3d',
   'tower3d',
   'meteor3d',
+  'knife3d',
+  'pipes3d',
 ]);
 
 export default function App() {
@@ -2078,6 +2086,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('meteor3d', 'Né Mưa Thiên Thạch 3D', sc, '☄️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'knife3d' && (
+                <Knife3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.knife3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('knife3d', {
+                      gameTitle: 'Phi Dao Neon 3D',
+                      gameIcon: '🗡️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('knife3d', 'Phi Dao Neon 3D', sc, '🗡️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'pipes3d' && (
+                <Pipes3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.pipes3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('pipes3d', {
+                      gameTitle: 'Xoay Ống Năng Lượng 3D',
+                      gameIcon: '🔧',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('pipes3d', 'Xoay Ống Năng Lượng 3D', sc, '🔧')}
                 />
               )}
               {activePlay.kind === 'custom' && (

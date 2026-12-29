@@ -109,7 +109,9 @@ export interface BuiltinGame {
     | 'heli3d'
     | 'checkers3d'
     | 'tower3d'
-    | 'meteor3d';
+    | 'meteor3d'
+    | 'knife3d'
+    | 'pipes3d';
   title: string;
   subtitle: string;
   description: string;

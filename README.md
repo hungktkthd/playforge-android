@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **52 trò chơi khả dụng** (**44 game 3D WebGL** + **8 game tự tạo mẫu**), **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **54 trò chơi khả dụng** (**46 game 3D WebGL** + **8 game tự tạo mẫu**), **50 huy hiệu**, **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 44 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 46 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -32,6 +32,7 @@
 16. **🕹️ Pinball Neon 3D** — 2 cần gạt neon, 4 trụ nảy phát sáng & 3 bia xanh nổ +200đ
 17. **🚁 Trực Thăng Hầm Neon 3D** — Giữ bay qua cột laser đỏ, gom Nhiên Liệu & Khiên xanh
 18. **☄️ Né Mưa Thiên Thạch 3D** — Lướt tàu năng lượng né vòng đỏ, gom Sao vàng & Khiên xanh
+19. **🗡️ Phi Dao Neon 3D** — Phóng dao xanh vào lõi xoay 3D, né dao đỏ & chém cầu vàng +40đ
 
 ### 🧠 Trí tuệ & Chiến thuật
 16. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
@@ -51,6 +52,7 @@
 30. **🔷 Xếp Khối Neon 3D** — Bàn cờ 8×8 đặt khối nổ hàng/dọc combo, Gợi ý & Hoàn tác
 31. **♟️ Cờ Đam Neon 3D** — Bàn cờ 8×8 đấu Bot AI, nhảy ăn quân, phong Vua, Gợi ý & Hoàn tác
 32. **🗼 Tháp Hà Nội Neon 3D** — 3 trụ phát sáng từ 3→6 đĩa, Gợi ý tối ưu & Hoàn tác
+33. **🔧 Xoay Ống Năng Lượng 3D** — Xoay ống 90° nối nguồn điện phát sáng, Gợi ý & Hoàn tác
 
 ### ⚽ Thể thao & Độ chính xác
 29. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
@@ -78,7 +80,7 @@
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (48 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (50 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.

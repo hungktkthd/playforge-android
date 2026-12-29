@@ -61,7 +61,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-50', gameId: 'custom-cyber-citadel', gameName: 'Thành Trì Cyber 3D', playerName: 'CitadelRunner', avatar: '🏰', score: 950, date: '2026-12-29T12:00:00.000Z' },
   { id: 'lb-51', gameId: 'custom-neon-dodger', gameName: 'Né Laser Siêu Tốc', playerName: 'LaserNinja', avatar: '⚡', score: 890, date: '2026-12-29T12:15:00.000Z' },
   { id: 'lb-52', gameId: 'tower3d', gameName: 'Tháp Hà Nội Neon 3D', playerName: 'HanoiSage', avatar: '🗼', score: 1060, date: '2026-12-29T12:30:00.000Z' },
-  { id: 'lb-53', gameId: 'meteor3d', gameName: 'Né Mưa Thiên Thạch 3D', playerName: 'StarSurvivor', avatar: '☄️', score: 1120, date: '2026-12-29T12:45:00.000Z' }
+  { id: 'lb-53', gameId: 'meteor3d', gameName: 'Né Mưa Thiên Thạch 3D', playerName: 'StarSurvivor', avatar: '☄️', score: 1120, date: '2026-12-29T12:45:00.000Z' },
+  { id: 'lb-54', gameId: 'knife3d', gameName: 'Phi Dao Neon 3D', playerName: 'BladeMaster', avatar: '🗡️', score: 1140, date: '2026-12-29T13:00:00.000Z' },
+  { id: 'lb-55', gameId: 'pipes3d', gameName: 'Xoay Ống Năng Lượng 3D', playerName: 'CircuitWiz', avatar: '🔧', score: 1040, date: '2026-12-29T13:15:00.000Z' }
 ];
 
 function ensureStore() {
@@ -179,6 +181,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.checkers3d?.bestScore || 0) >= 280) badges.add('♟️ Kiện Tướng Cờ Đam 3D');
   if ((gamesMap.tower3d?.bestScore || 0) >= 260) badges.add('🗼 Trí Tuệ Tháp Hà Nội 3D');
   if ((gamesMap.meteor3d?.bestScore || 0) >= 260) badges.add('☄️ Kẻ Sống Sót Thiên Thạch 3D');
+  if ((gamesMap.knife3d?.bestScore || 0) >= 280) badges.add('🗡️ Thần Phi Dao 3D');
+  if ((gamesMap.pipes3d?.bestScore || 0) >= 260) badges.add('🔧 Kỹ Sư Mạch Neon 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

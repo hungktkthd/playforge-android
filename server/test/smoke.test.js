@@ -253,6 +253,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const meteor = await meteorRes.json();
   assert.ok(meteor.entries.length >= 1, 'meteor3d leaderboard should be seeded');
   assert.equal(meteor.entries[0].gameId, 'meteor3d');
+
+  const knifeRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=knife3d`);
+  const knife = await knifeRes.json();
+  assert.ok(knife.entries.length >= 1, 'knife3d leaderboard should be seeded');
+  assert.equal(knife.entries[0].gameId, 'knife3d');
+
+  const pipesRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=pipes3d`);
+  const pipes = await pipesRes.json();
+  assert.ok(pipes.entries.length >= 1, 'pipes3d leaderboard should be seeded');
+  assert.equal(pipes.entries[0].gameId, 'pipes3d');
 });
 
 test('Quiz bank has >= 50 questions and custom games seed >= 8 items', async () => {
@@ -776,6 +786,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(meteorProg.status, 200);
   const meteorData = await meteorProg.json();
   assert.ok(meteorData.user.badges.includes('☄️ Kẻ Sống Sót Thiên Thạch 3D'));
+
+  const knifeProg = await fetch(`${BASE_URL}/api/progress/knife3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Phi Dao Neon 3D',
+      gameIcon: '🗡️',
+      score: 300,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(knifeProg.status, 200);
+  const knifeData = await knifeProg.json();
+  assert.ok(knifeData.user.badges.includes('🗡️ Thần Phi Dao 3D'));
+
+  const pipesProg = await fetch(`${BASE_URL}/api/progress/pipes3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Xoay Ống Năng Lượng 3D',
+      gameIcon: '🔧',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(pipesProg.status, 200);
+  const pipesData = await pipesProg.json();
+  assert.ok(pipesData.user.badges.includes('🔧 Kỹ Sư Mạch Neon 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {
