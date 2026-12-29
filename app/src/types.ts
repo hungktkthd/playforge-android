@@ -101,7 +101,9 @@ export interface BuiltinGame {
     | 'defense3d'
     | 'reversi3d'
     | 'hockey3d'
-    | 'connect4_3d';
+    | 'connect4_3d'
+    | 'pinball3d'
+    | 'lights3d';
   title: string;
   subtitle: string;
   description: string;

@@ -71,6 +71,8 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({ onClose }) => 
               window.PlayForge.reportLiveScore(score)
               <br />
               window.PlayForge.submitScore(score)
+              <br />
+              window.PlayForge.getGameInfo()
             </p>
           </div>
 
@@ -79,7 +81,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({ onClose }) => 
               <Smartphone className="w-4 h-4" /> Tối ưu Pin & Đồ Họa Android
             </div>
             <p className="text-slate-300">
-              Trong tab <b>Hồ Sơ</b>, bạn có thể đổi 3 Theme màu sắc và chỉnh độ nét 3D (<b>1.0x Tiết kiệm pin</b> / <b>1.5x</b> / <b>2.0x</b>) + bật/tắt <b>Nhạc nền & SFX độc lập</b>.
+              Trong tab <b>Hồ Sơ</b>, bạn có thể đổi 3 Theme màu sắc, chỉnh độ nét 3D (<b>1.0x Tiết kiệm pin</b> / <b>1.5x</b> / <b>2.0x</b>), bật/tắt <b>Nhạc nền & SFX độc lập</b>, và bấm <b>Tải file APK Android mới nhất</b>. Trên máy tính, nhấn phím <b>Esc</b> để đóng nhanh game đang chơi.
             </p>
           </div>
         </div>

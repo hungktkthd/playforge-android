@@ -166,6 +166,15 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 </div>
                 <div className="text-[10px] text-slate-400 truncate w-full">{item.gameName}</div>
                 <div className="text-sm font-black text-cyan-400 mt-0.5">{item.score} đ</div>
+                {onPlayGameById && (
+                  <button
+                    type="button"
+                    onClick={() => onPlayGameById(item.gameId)}
+                    className="touch-btn mt-1 px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[10px] font-black flex items-center gap-1"
+                  >
+                    <Play className="w-2.5 h-2.5 fill-current" /> Thử phá
+                  </button>
+                )}
               </div>
             );
           })}
@@ -195,10 +204,21 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </div>
         )}
         {visibleEntries.length === 0 && !loading && (
-          <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400">
-            {q
-              ? `Không tìm thấy kỷ lục nào khớp "${searchQuery.trim()}".`
-              : 'Chưa có kỷ lục nào cho trò chơi này. Hãy chơi để ghi danh đầu tiên!'}
+          <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400 space-y-3">
+            <p>
+              {q
+                ? `Không tìm thấy kỷ lục nào khớp "${searchQuery.trim()}".`
+                : 'Chưa có kỷ lục nào cho trò chơi này. Hãy chơi để ghi danh đầu tiên!'}
+            </p>
+            {q && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="touch-btn px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-black"
+              >
+                Đặt lại tìm kiếm
+              </button>
+            )}
           </div>
         )}
         {rest.map((item, idx) => (

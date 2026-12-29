@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **36 game 3D WebGL** (**42 trò chơi** gồm **6 game tự tạo mẫu**), **Đăng nhập Google + Lưu tiến trình Cloud**, **lazy-load RoomsScreen siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **38 game 3D WebGL** (**44 trò chơi** gồm **6 game tự tạo mẫu**), **Đăng nhập Google + Lưu tiến trình Cloud**, **lazy-load RoomsScreen siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 36 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 38 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -29,6 +29,7 @@
 13. **🛡️ Đấu Trường Xe Tăng 3D** — Né đạn sau 4 trụ chắn, chạm sân đấu tự ngắm bắn từng đợt địch
 14. **🏃 Chạy Vượt Chướng Ngại 3D** — 3 làn tốc độ cao, nhảy rào laser, xu vàng & Khiên năng lượng
 15. **✈️ Phòng Không Laser 3D** — Đánh chặn thiên thạch bằng sóng plasma bảo vệ 3 vòm năng lượng
+16. **🕹️ Pinball Neon 3D** — 2 cần gạt neon, 4 trụ nảy phát sáng & 3 bia xanh nổ +200đ
 
 ### 🧠 Trí tuệ & Chiến thuật
 16. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
@@ -44,6 +45,7 @@
 26. **🧪 Phân Loại Nước Neon 3D** — Rót lớp chất lỏng neon cùng màu trong ống nghiệm 3D
 27. **⚫ Cờ Lật Neon 3D** — Othello/Reversi 8×8 đấu Bot AI chiến thuật, Hoàn tác & Gợi ý
 28. **🔴 Cờ Nối 4 Neon 3D** — Vertical 7×6 phát sáng, thả quân trọng lực, Bot AI, Hoàn tác & Gợi ý
+29. **💡 Tắt Đèn Ma Trận 3D** — Ma trận tinh thể 3×3 → 5×5 100% có lời giải & Gợi ý chuẩn xác
 
 ### ⚽ Thể thao & Độ chính xác
 29. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
@@ -55,7 +57,7 @@
 35. **🏹 Bắn Cung Gió 3D** — Bù gió ngang, ngắm tâm xanh & hồng tâm +100đ thưởng tên
 36. **🏒 Khúc Côn Cầu Neon 3D** — Air Hockey 3D vật lý đàn hồi, AI leo thang theo Set & đua điểm 60s
 
-> Tất cả 36 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng (lazy-loaded siêu nhẹ cho 4G/5G)**, **Bảng xếp hạng (mở chơi ngay 1 chạm + skeleton mượt)**, **Phím tắt `Esc` đóng game trên Desktop**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
+> Tất cả 38 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng (lazy-loaded siêu nhẹ cho 4G/5G)**, **Bảng xếp hạng (bục Top 3 mở chơi 1 chạm + skeleton mượt)**, **Phím tắt `Esc` đóng game trên Desktop**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
 
 ---
 
@@ -70,7 +72,7 @@
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (40 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (42 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.

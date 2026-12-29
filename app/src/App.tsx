@@ -192,6 +192,12 @@ const Hockey3DGame = lazy(() =>
 const Connect4_3DGame = lazy(() =>
   import('./games/Connect4_3DGame').then((m) => ({ default: m.Connect4_3DGame }))
 );
+const Pinball3DGame = lazy(() =>
+  import('./games/Pinball3DGame').then((m) => ({ default: m.Pinball3DGame }))
+);
+const Lights3DGame = lazy(() =>
+  import('./games/Lights3DGame').then((m) => ({ default: m.Lights3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -254,6 +260,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'reversi3d',
   'hockey3d',
   'connect4_3d',
+  'pinball3d',
+  'lights3d',
 ]);
 
 export default function App() {
@@ -1918,6 +1926,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('connect4_3d', 'Cờ Nối 4 Neon 3D', sc, '🔴')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'pinball3d' && (
+                <Pinball3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.pinball3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('pinball3d', {
+                      gameTitle: 'Pinball Neon 3D',
+                      gameIcon: '🕹️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('pinball3d', 'Pinball Neon 3D', sc, '🕹️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'lights3d' && (
+                <Lights3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.lights3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('lights3d', {
+                      gameTitle: 'Tắt Đèn Ma Trận 3D',
+                      gameIcon: '💡',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('lights3d', 'Tắt Đèn Ma Trận 3D', sc, '💡')}
                 />
               )}
               {activePlay.kind === 'custom' && (

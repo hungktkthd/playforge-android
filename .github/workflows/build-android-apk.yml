@@ -59,7 +59,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          NOTES="PlayForge 3D — 36 game 3D WebGL (42 trò chơi gồm 6 game tự tạo), 40 huy hiệu, lazy-load RoomsScreen siêu nhẹ cho 4G/5G, Tiêu Điểm Hôm Nay, Sắp xếp nhanh, cache immutable, Game Studio 3D, phím tắt Esc trên Desktop, Chat Sảnh Chung, Biểu cảm trực tiếp & Ghép trận ngẫu nhiên."
+          NOTES="PlayForge 3D — 38 game 3D WebGL (44 trò chơi gồm 6 game tự tạo), 42 huy hiệu, bục Top 3 tương tác 1 chạm, lazy-load RoomsScreen siêu nhẹ cho 4G/5G, Tiêu Điểm Hôm Nay, Sắp xếp nhanh, cache immutable, Game Studio 3D, phím tắt Esc trên Desktop, Chat Sảnh Chung & Biểu cảm trực tiếp."
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest PlayForge-Android.apk --clobber
             gh release edit latest --notes "$NOTES"
