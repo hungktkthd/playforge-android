@@ -110,6 +110,15 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+app.get('/api/stats', (_req, res) => {
+  res.json({
+    ok: true,
+    customGamesCount: getCustomGames().length,
+    leaderboardCount: getLeaderboard('all').length,
+    ...roomManager.getStats()
+  });
+});
+
 // ==================== GOOGLE AUTH & ACCOUNT ====================
 
 app.get('/api/auth/config', (req, res) => {
@@ -304,6 +313,8 @@ if (fs.existsSync(webDist)) {
       setHeaders(res, filePath) {
         if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
           res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
       }
     })

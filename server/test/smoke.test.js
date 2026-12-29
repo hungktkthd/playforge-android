@@ -74,6 +74,13 @@ test('GET /api/health returns ok and metadata', async () => {
   const data = await res.json();
   assert.equal(data.ok, true);
   assert.equal(data.port, TEST_PORT);
+
+  const statsRes = await fetch(`${BASE_URL}/api/stats`);
+  assert.equal(statsRes.status, 200);
+  const stats = await statsRes.json();
+  assert.equal(stats.ok, true);
+  assert.ok(stats.customGamesCount >= 6);
+  assert.ok(stats.leaderboardCount >= 30);
 });
 
 test('Leaderboard seeds include bowling3d and whack3d', async () => {
@@ -176,6 +183,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const runner = await runnerRes.json();
   assert.ok(runner.entries.length >= 1, 'runner3d leaderboard should be seeded');
   assert.equal(runner.entries[0].gameId, 'runner3d');
+
+  const archeryRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=archery3d`);
+  const archery = await archeryRes.json();
+  assert.ok(archery.entries.length >= 1, 'archery3d leaderboard should be seeded');
+  assert.equal(archery.entries[0].gameId, 'archery3d');
+
+  const sortRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=sort3d`);
+  const sort = await sortRes.json();
+  assert.ok(sort.entries.length >= 1, 'sort3d leaderboard should be seeded');
+  assert.equal(sort.entries[0].gameId, 'sort3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -487,6 +504,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(runnerProg.status, 200);
   const runnerData = await runnerProg.json();
   assert.ok(runnerData.user.badges.includes('🏃 Thần Tốc Runner 3D'));
+
+  const archeryProg = await fetch(`${BASE_URL}/api/progress/archery3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Bắn Cung Gió 3D',
+      gameIcon: '🏹',
+      score: 390,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(archeryProg.status, 200);
+  const archeryData = await archeryProg.json();
+  assert.ok(archeryData.user.badges.includes('🏹 Thần Tiễn Bắn Cung 3D'));
+
+  const sortProg = await fetch(`${BASE_URL}/api/progress/sort3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Phân Loại Nước Neon 3D',
+      gameIcon: '🧪',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(sortProg.status, 200);
+  const sortData = await sortProg.json();
+  assert.ok(sortData.user.badges.includes('🧪 Bậc Thầy Phân Loại 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

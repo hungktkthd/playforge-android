@@ -95,7 +95,9 @@ export interface BuiltinGame {
     | 'tank3d'
     | 'mazeball3d'
     | 'pool3d'
-    | 'runner3d';
+    | 'runner3d'
+    | 'archery3d'
+    | 'sort3d';
   title: string;
   subtitle: string;
   description: string;

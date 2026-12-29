@@ -174,6 +174,12 @@ const Pool3DGame = lazy(() =>
 const Runner3DGame = lazy(() =>
   import('./games/Runner3DGame').then((m) => ({ default: m.Runner3DGame }))
 );
+const Archery3DGame = lazy(() =>
+  import('./games/Archery3DGame').then((m) => ({ default: m.Archery3DGame }))
+);
+const SortTube3DGame = lazy(() =>
+  import('./games/SortTube3DGame').then((m) => ({ default: m.SortTube3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -230,6 +236,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'mazeball3d',
   'pool3d',
   'runner3d',
+  'archery3d',
+  'sort3d',
 ]);
 
 export default function App() {
@@ -1782,6 +1790,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('runner3d', 'Chạy Vượt Chướng Ngại 3D', sc, '🏃')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'archery3d' && (
+                <Archery3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.archery3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('archery3d', {
+                      gameTitle: 'Bắn Cung Gió 3D',
+                      gameIcon: '🏹',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('archery3d', 'Bắn Cung Gió 3D', sc, '🏹')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'sort3d' && (
+                <SortTube3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.sort3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('sort3d', {
+                      gameTitle: 'Phân Loại Nước Neon 3D',
+                      gameIcon: '🧪',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('sort3d', 'Phân Loại Nước Neon 3D', sc, '🧪')}
                 />
               )}
               {activePlay.kind === 'custom' && (

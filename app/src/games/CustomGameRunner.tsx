@@ -15,13 +15,19 @@ interface CustomGameRunnerProps {
   onLiveScore?: (score: number) => void;
 }
 
-function injectPlayForgeSdk(rawHtml: string, profile: PlayerProfile, initialSaved: any): string {
+function injectPlayForgeSdk(
+  rawHtml: string,
+  profile: PlayerProfile,
+  initialSaved: any,
+  gameInfo: { id: string; title: string; author: string; icon: string }
+): string {
   const sdkScript = `<script>
 (function(){
   const listeners = [];
   let cachedProgress = ${JSON.stringify(initialSaved ?? null)};
   window.PlayForge = {
     getPlayer: function(){ return ${JSON.stringify({ id: profile.id, name: profile.name, avatar: profile.avatar, email: profile.email || '' })}; },
+    getGameInfo: function(){ return ${JSON.stringify(gameInfo)}; },
     submitScore: function(score){
       window.parent.postMessage({ __playforge: true, type: 'submitScore', score: Number(score) || 0 }, '*');
     },
@@ -70,8 +76,13 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
 
   const srcDoc = useMemo(() => {
     if (game.type !== 'code') return '';
-    return injectPlayForgeSdk(game.code || '', profile, savedCheckpoint);
-  }, [game.type, game.code, profile.id, profile.name, profile.avatar, reloadKey]);
+    return injectPlayForgeSdk(game.code || '', profile, savedCheckpoint, {
+      id: game.id,
+      title: game.title,
+      author: game.author,
+      icon: game.icon,
+    });
+  }, [game.type, game.code, game.id, game.title, game.author, game.icon, profile.id, profile.name, profile.avatar, reloadKey]);
 
   useEffect(() => {
     if (game.type === 'map') return;

@@ -698,6 +698,7 @@ export const Pool3DGame: React.FC<Pool3DGameProps> = ({
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
+            aria-label="Xoay trái"
             disabled={phase !== 'aim'}
             onClick={() => rotateAimRef.current(-0.14)}
             className="touch-btn py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-slate-100 flex items-center justify-center gap-1 disabled:opacity-45"
@@ -714,6 +715,7 @@ export const Pool3DGame: React.FC<Pool3DGameProps> = ({
           </button>
           <button
             type="button"
+            aria-label="Xoay phải"
             disabled={phase !== 'aim'}
             onClick={() => rotateAimRef.current(0.14)}
             className="touch-btn py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-slate-100 flex items-center justify-center gap-1 disabled:opacity-45"

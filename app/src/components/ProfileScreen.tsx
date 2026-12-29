@@ -184,6 +184,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '🌀 Bậc Thầy Bi Lăn 3D', hint: 'Bi Lăn 3D ≥ 300 đ', unlocked: badgeSet.has('🌀 Bậc Thầy Bi Lăn 3D') || (gm.mazeball3d?.bestScore || 0) >= 300 },
     { label: '🎱 Cơ Thủ Neon 3D', hint: 'Bi-a 3D ≥ 300 đ', unlocked: badgeSet.has('🎱 Cơ Thủ Neon 3D') || (gm.pool3d?.bestScore || 0) >= 300 },
     { label: '🏃 Thần Tốc Runner 3D', hint: 'Runner 3D ≥ 250 đ', unlocked: badgeSet.has('🏃 Thần Tốc Runner 3D') || (gm.runner3d?.bestScore || 0) >= 250 },
+    { label: '🏹 Thần Tiễn Bắn Cung 3D', hint: 'Bắn Cung 3D ≥ 350 đ', unlocked: badgeSet.has('🏹 Thần Tiễn Bắn Cung 3D') || (gm.archery3d?.bestScore || 0) >= 350 },
+    { label: '🧪 Bậc Thầy Phân Loại 3D', hint: 'Phân Loại 3D ≥ 250 đ', unlocked: badgeSet.has('🧪 Bậc Thầy Phân Loại 3D') || (gm.sort3d?.bestScore || 0) >= 250 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;

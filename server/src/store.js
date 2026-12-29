@@ -45,7 +45,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-34', gameId: 'tank3d', gameName: 'Đấu Trường Xe Tăng 3D', playerName: 'TankAce', avatar: '🛡️', score: 960, date: '2026-12-29T08:00:00.000Z' },
   { id: 'lb-35', gameId: 'mazeball3d', gameName: 'Mê Cung Bi Lăn 3D', playerName: 'LabyrinthPro', avatar: '🌀', score: 890, date: '2026-12-29T08:15:00.000Z' },
   { id: 'lb-36', gameId: 'pool3d', gameName: 'Bi-a Neon 3D', playerName: 'PoolShark', avatar: '🎱', score: 1050, date: '2026-12-29T08:30:00.000Z' },
-  { id: 'lb-37', gameId: 'runner3d', gameName: 'Chạy Vượt Chướng Ngại 3D', playerName: 'CyberSprint', avatar: '🏃', score: 990, date: '2026-12-29T08:45:00.000Z' }
+  { id: 'lb-37', gameId: 'runner3d', gameName: 'Chạy Vượt Chướng Ngại 3D', playerName: 'CyberSprint', avatar: '🏃', score: 990, date: '2026-12-29T08:45:00.000Z' },
+  { id: 'lb-38', gameId: 'archery3d', gameName: 'Bắn Cung Gió 3D', playerName: 'RobinNeon', avatar: '🏹', score: 860, date: '2026-12-29T09:00:00.000Z' },
+  { id: 'lb-39', gameId: 'sort3d', gameName: 'Phân Loại Nước Neon 3D', playerName: 'AlchemistVN', avatar: '🧪', score: 920, date: '2026-12-29T09:15:00.000Z' }
 ];
 
 function ensureStore() {
@@ -149,6 +151,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.mazeball3d?.bestScore || 0) >= 300) badges.add('🌀 Bậc Thầy Bi Lăn 3D');
   if ((gamesMap.pool3d?.bestScore || 0) >= 300) badges.add('🎱 Cơ Thủ Neon 3D');
   if ((gamesMap.runner3d?.bestScore || 0) >= 250) badges.add('🏃 Thần Tốc Runner 3D');
+  if ((gamesMap.archery3d?.bestScore || 0) >= 350) badges.add('🏹 Thần Tiễn Bắn Cung 3D');
+  if ((gamesMap.sort3d?.bestScore || 0) >= 250) badges.add('🧪 Bậc Thầy Phân Loại 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 
