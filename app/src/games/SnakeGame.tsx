@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
@@ -8,6 +8,8 @@ interface SnakeGameProps {
   profile: PlayerProfile;
   socket: Socket;
   room?: RoomFull | null;
+  savedCheckpoint?: any;
+  onSaveCheckpoint?: (checkpoint: any, label: string, meta?: { score?: number }) => void;
   onSubmitScore?: (score: number) => void;
   onRematch?: () => void;
 }
@@ -19,6 +21,8 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
   profile,
   socket,
   room,
+  savedCheckpoint,
+  onSaveCheckpoint,
   onSubmitScore,
   onRematch,
 }) => {
@@ -29,21 +33,46 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
   // Online live state updated by high-frequency snake:tick
   const [onlineGs, setOnlineGs] = useState<any>(isOnline ? room!.gameState : null);
 
+  const hasSaved = Boolean(
+    !isOnline && savedCheckpoint && Array.isArray(savedCheckpoint.body) && savedCheckpoint.body.length >= 3
+  );
+
   // Solo state
-  const [soloScore, setSoloScore] = useState(0);
+  const [soloScore, setSoloScore] = useState<number>(() =>
+    hasSaved ? Number(savedCheckpoint.score || 0) : 0
+  );
   const [soloOver, setSoloOver] = useState(false);
+  const [paused, setPaused] = useState(hasSaved);
+  const pausedRef = useRef(hasSaved);
   const soloRef = useRef({
-    body: [
-      { x: 10, y: 10 },
-      { x: 9, y: 10 },
-      { x: 8, y: 10 },
-    ],
-    dir: 'R' as Dir,
-    nextDir: 'R' as Dir,
-    food: { x: 15, y: 10, golden: false },
-    score: 0,
+    body: (hasSaved
+      ? savedCheckpoint.body.map((b: any) => ({ x: Number(b.x), y: Number(b.y) }))
+      : [
+          { x: 10, y: 10 },
+          { x: 9, y: 10 },
+          { x: 8, y: 10 },
+        ]) as { x: number; y: number }[],
+    dir: (hasSaved ? savedCheckpoint.dir : 'R') as Dir,
+    nextDir: (hasSaved ? savedCheckpoint.dir : 'R') as Dir,
+    food: hasSaved && savedCheckpoint.food ? savedCheckpoint.food : { x: 15, y: 10, golden: false },
+    score: hasSaved ? Number(savedCheckpoint.score || 0) : 0,
     over: false,
   });
+
+  const togglePauseAndSave = () => {
+    if (isOnline || soloOver) return;
+    const nextPaused = !pausedRef.current;
+    pausedRef.current = nextPaused;
+    setPaused(nextPaused);
+    if (nextPaused) {
+      const st = soloRef.current;
+      onSaveCheckpoint?.(
+        { body: st.body, dir: st.dir, food: st.food, score: st.score },
+        `Rắn dài ${st.body.length} • ${st.score} đ`,
+        { score: st.score }
+      );
+    }
+  };
 
   useEffect(() => {
     if (isOnline && room?.gameState) {
@@ -106,8 +135,11 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       score: 0,
       over: false,
     };
+    pausedRef.current = false;
+    setPaused(false);
     setSoloScore(0);
     setSoloOver(false);
+    onSaveCheckpoint?.(null, '');
   };
 
   // Solo game tick
@@ -125,7 +157,7 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
 
     const timer = setInterval(() => {
       const st = soloRef.current;
-      if (st.over) return;
+      if (st.over || pausedRef.current) return;
       st.dir = st.nextDir;
       const head = st.body[0];
       let nx = head.x + (st.dir === 'R' ? 1 : st.dir === 'L' ? -1 : 0);
@@ -139,6 +171,7 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
         st.over = true;
         setSoloOver(true);
         triggerHaptic('medium');
+        onSaveCheckpoint?.(null, '', { score: st.score });
         if (st.score > 0) onSubmitScore?.(st.score);
         return;
       }
@@ -148,6 +181,11 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
         st.score += st.food.golden ? 30 : 10;
         setSoloScore(st.score);
         st.food = spawnFood(st.body);
+        onSaveCheckpoint?.(
+          { body: st.body, dir: st.dir, food: st.food, score: st.score },
+          `Rắn dài ${st.body.length} • ${st.score} đ`,
+          { score: st.score }
+        );
       } else {
         st.body.pop();
       }
@@ -289,9 +327,21 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
           <>
             <div className="flex items-center gap-2 text-sm font-bold">
               <span>{profile.avatar}</span>
-              <span>{profile.name}</span>
+              <span className="truncate max-w-[110px]">{profile.name}</span>
             </div>
-            <div className="text-sm font-black text-emerald-400">ĐIỂM: {soloScore}</div>
+            <div className="flex items-center gap-2">
+              <div className="text-sm font-black text-emerald-400">ĐIỂM: {soloScore}</div>
+              {!soloOver && (
+                <button
+                  type="button"
+                  onClick={togglePauseAndSave}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-cyan-300 flex items-center gap-1"
+                >
+                  {paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                  {paused ? 'Tiếp tục' : 'Lưu'}
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -316,6 +366,20 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
         }}
       >
         <canvas ref={canvasRef} width={400} height={400} className="w-full h-full block" />
+
+        {!isOnline && paused && !soloOver && (
+          <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center gap-3">
+            <div className="text-lg font-black text-cyan-300">☁️ ĐÃ LƯU QUÁ TRÌNH CHƠI</div>
+            <div className="text-xs text-slate-300">Điểm hiện tại: {soloScore} • Nhấn Tiếp tục để chơi tiếp</div>
+            <button
+              type="button"
+              onClick={togglePauseAndSave}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black flex items-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" /> Tiếp tục chơi
+            </button>
+          </div>
+        )}
 
         {!isOnline && soloOver && (
           <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center gap-3">

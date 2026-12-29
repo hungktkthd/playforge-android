@@ -8,6 +8,8 @@ interface CaroGameProps {
   profile: PlayerProfile;
   socket: Socket;
   room?: RoomFull | null;
+  savedCheckpoint?: any;
+  onSaveCheckpoint?: (checkpoint: any, label: string, meta?: { won?: boolean; score?: number }) => void;
   onSubmitScore?: (score: number) => void;
   onRematch?: () => void;
 }
@@ -119,18 +121,35 @@ export const CaroGame: React.FC<CaroGameProps> = ({
   profile,
   socket,
   room,
+  savedCheckpoint,
+  onSaveCheckpoint,
   onSubmitScore,
   onRematch,
 }) => {
   const isOnline = Boolean(room && room.gameState?.type === 'caro');
 
-  // Solo AI state
-  const [localBoard, setLocalBoard] = useState<(string | null)[][]>(createEmptyBoard);
+  // Solo AI state (auto-restored from cloud/local checkpoint if present!)
+  const hasValidCheckpoint = Boolean(
+    !isOnline &&
+      savedCheckpoint &&
+      Array.isArray(savedCheckpoint.board) &&
+      savedCheckpoint.board.length === SIZE
+  );
+  const [localBoard, setLocalBoard] = useState<(string | null)[][]>(() =>
+    hasValidCheckpoint
+      ? savedCheckpoint.board.map((row: (string | null)[]) => [...row])
+      : createEmptyBoard()
+  );
   const [localTurn, setLocalTurn] = useState<'X' | 'O'>('X');
-  const [localLastMove, setLocalLastMove] = useState<[number, number] | null>(null);
+  const [localLastMove, setLocalLastMove] = useState<[number, number] | null>(() =>
+    hasValidCheckpoint ? savedCheckpoint.lastMove || null : null
+  );
   const [localWinner, setLocalWinner] = useState<'X' | 'O' | 'DRAW' | null>(null);
   const [localWinCells, setLocalWinCells] = useState<[number, number][]>([]);
-  const [localMoves, setLocalMoves] = useState(0);
+  const [localMoves, setLocalMoves] = useState<number>(() =>
+    hasValidCheckpoint ? Number(savedCheckpoint.moves || 0) : 0
+  );
+  const [restoredNotice, setRestoredNotice] = useState(hasValidCheckpoint);
 
   const onlineState = isOnline ? room!.gameState : null;
   const board: (string | null)[][] = isOnline ? onlineState.board : localBoard;
@@ -155,11 +174,14 @@ export const CaroGame: React.FC<CaroGameProps> = ({
     setLocalWinner(null);
     setLocalWinCells([]);
     setLocalMoves(0);
+    setRestoredNotice(false);
+    onSaveCheckpoint?.(null, '');
   };
 
   const handleCellTap = (r: number, c: number) => {
     if (board[r][c] !== null || !isMyTurn) return;
     triggerHaptic('light');
+    setRestoredNotice(false);
 
     if (isOnline) {
       socket.emit('caro:move', { r, c });
@@ -178,7 +200,9 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       setLocalWinner('X');
       setLocalWinCells(win);
       triggerHaptic('medium');
-      onSubmitScore?.(Math.max(300, 1200 - movesNow * 15));
+      const finalScore = Math.max(300, 1200 - movesNow * 15);
+      onSaveCheckpoint?.(null, '', { won: true, score: finalScore });
+      onSubmitScore?.(finalScore);
       return;
     }
 
@@ -187,20 +211,27 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       const aiMove = pickAiMove(next);
       if (!aiMove) {
         setLocalWinner('DRAW');
+        onSaveCheckpoint?.(null, '');
         return;
       }
       const [ar, ac] = aiMove;
       const afterAi = next.map((row) => [...row]);
       afterAi[ar][ac] = 'O';
+      const totalMoves = movesNow + 1;
       setLocalBoard(afterAi);
       setLocalLastMove([ar, ac]);
-      setLocalMoves((m) => m + 1);
+      setLocalMoves(totalMoves);
       const aiWin = checkWin(afterAi, ar, ac, 'O');
       if (aiWin) {
         setLocalWinner('O');
         setLocalWinCells(aiWin);
+        onSaveCheckpoint?.(null, '', { won: false, score: 0 });
       } else {
         setLocalTurn('X');
+        onSaveCheckpoint?.(
+          { board: afterAi, lastMove: [ar, ac], moves: totalMoves },
+          `Đang đánh ${totalMoves} nước (vs AI)`
+        );
       }
     }, 280);
   };
@@ -296,7 +327,11 @@ export const CaroGame: React.FC<CaroGameProps> = ({
           </span>
         ) : (
           <span className="text-slate-400">
-            {localTurn === 'X' ? 'Chạm ô trống để đánh quân X (5 quân liền kề để thắng)' : 'Bot AI đang suy nghĩ...'}
+            {restoredNotice
+              ? `☁️ Đã khôi phục ván đang đánh (${localMoves} nước) — Tiếp tục lượt của bạn!`
+              : localTurn === 'X'
+              ? 'Chạm ô trống để đánh quân X (tự động lưu từng nước đi)'
+              : 'Bot AI đang suy nghĩ...'}
           </span>
         )}
       </div>

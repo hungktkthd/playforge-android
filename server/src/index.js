@@ -15,8 +15,26 @@ import {
   incrementGamePlay,
   incrementGameLike,
   getLeaderboard,
-  submitScore
+  submitScore,
+  upsertGoogleUser,
+  getUserById,
+  updateUserProfile,
+  getUserProgress,
+  saveGameProgress,
+  clearGameCheckpoint,
+  mergeGuestProgress
 } from './store.js';
+import {
+  buildGoogleAuthUrl,
+  consumeOAuthState,
+  exchangeGoogleCode,
+  extractBearerToken,
+  getGoogleConfig,
+  isGoogleOAuthConfigured,
+  signSessionToken,
+  verifyGoogleIdToken,
+  verifySessionToken
+} from './auth.js';
 import { attachRoomManager } from './roomManager.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,15 +64,153 @@ function getLanIps() {
   return ips;
 }
 
+function requireAuth(req, res, next) {
+  const token = extractBearerToken(req);
+  const decoded = verifySessionToken(token);
+  if (!decoded?.userId) {
+    return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' });
+  }
+  const user = getUserById(decoded.userId);
+  if (!user) {
+    return res.status(401).json({ error: 'Không tìm thấy tài khoản.' });
+  }
+  req.user = user;
+  next();
+}
+
+// ==================== HEALTH ====================
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     name: 'PlayForge Realtime Server',
     port: PORT,
+    googleAuthConfigured: isGoogleOAuthConfigured(),
     lanUrls: getLanIps().map((ip) => `http://${ip}:${PORT}`),
     ...roomManager.getStats()
   });
 });
+
+// ==================== GOOGLE AUTH & ACCOUNT ====================
+
+app.get('/api/auth/config', (req, res) => {
+  res.json(getGoogleConfig(req));
+});
+
+app.get('/api/auth/google/start', (req, res) => {
+  const returnUrl = String(req.query.returnUrl || '/');
+  const authUrl = buildGoogleAuthUrl(req, returnUrl);
+  if (!authUrl) {
+    return res.status(503).send(`<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cấu hình Google OAuth</title>
+<style>body{font-family:system-ui;background:#090B14;color:#e2e8f0;padding:24px;max-width:560px;margin:auto;line-height:1.6}
+code{background:#1e293b;padding:2px 6px;border-radius:6px;color:#38bdf8}
+a{color:#00F0FF}</style></head><body>
+<h2>⚠️ Server chưa gắn GOOGLE_CLIENT_ID</h2>
+<p>Để dùng đăng nhập Google thật, tạo file <code>server/.env</code> với <code>GOOGLE_CLIENT_ID</code> và <code>GOOGLE_CLIENT_SECRET</code> từ Google Cloud Console, sau đó khởi động lại server.</p>
+<p><a href="${returnUrl.replace(/"/g, '&quot;')}">← Quay lại PlayForge</a></p>
+</body></html>`);
+  }
+  res.redirect(authUrl);
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const code = String(req.query.code || '');
+  const stateParam = String(req.query.state || '');
+  const error = req.query.error ? String(req.query.error) : '';
+  const stateObj = consumeOAuthState(stateParam);
+  const returnUrl = stateObj?.returnUrl || '/';
+
+  const appendParams = (base, params) => {
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}${new URLSearchParams(params).toString()}`;
+  };
+
+  if (error || !code) {
+    return res.redirect(appendParams(returnUrl, { authError: error || 'cancelled' }));
+  }
+
+  try {
+    const googleProfile = await exchangeGoogleCode(req, code);
+    const user = upsertGoogleUser({ ...googleProfile, provider: 'google' });
+    const token = signSessionToken({ userId: user.id, email: user.email });
+    return res.redirect(appendParams(returnUrl, { authToken: token }));
+  } catch (err) {
+    return res.redirect(
+      appendParams(returnUrl, { authError: err?.message || 'google_auth_failed' })
+    );
+  }
+});
+
+app.post('/api/auth/google/id-token', async (req, res) => {
+  try {
+    const { idToken } = req.body || {};
+    if (!idToken) return res.status(400).json({ error: 'Thiếu Google ID Token.' });
+    const googleProfile = await verifyGoogleIdToken(idToken);
+    const user = upsertGoogleUser({ ...googleProfile, provider: 'google' });
+    const token = signSessionToken({ userId: user.id, email: user.email });
+    res.json({ token, user, progress: getUserProgress(user.id) });
+  } catch (err) {
+    res.status(401).json({ error: err?.message || 'Xác thực Google thất bại.' });
+  }
+});
+
+// Quick Google Email Sync (fallback when GOOGLE_CLIENT_ID is not yet configured so cloud save works right away)
+app.post('/api/auth/google/quick', (req, res) => {
+  const { email, name, avatar } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Vui lòng nhập địa chỉ Gmail / Email hợp lệ.' });
+  }
+  const user = upsertGoogleUser({
+    email: cleanEmail,
+    name: name || cleanEmail.split('@')[0],
+    avatar: avatar || '🎮',
+    provider: 'google-quick'
+  });
+  const token = signSessionToken({ userId: user.id, email: user.email });
+  res.json({ token, user, progress: getUserProgress(user.id) });
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({
+    user: req.user,
+    progress: getUserProgress(req.user.id)
+  });
+});
+
+app.put('/api/auth/profile', requireAuth, (req, res) => {
+  const updated = updateUserProfile(req.user.id, req.body || {});
+  res.json({ user: updated });
+});
+
+// ==================== CLOUD PROGRESS SAVE ====================
+
+app.get('/api/progress', requireAuth, (req, res) => {
+  res.json({
+    user: req.user,
+    progress: getUserProgress(req.user.id)
+  });
+});
+
+app.put('/api/progress/:gameId', requireAuth, (req, res) => {
+  const saved = saveGameProgress(req.user.id, req.params.gameId, req.body || {});
+  if (!saved) return res.status(400).json({ error: 'Không thể lưu quá trình chơi.' });
+  res.json(saved);
+});
+
+app.delete('/api/progress/:gameId/checkpoint', requireAuth, (req, res) => {
+  const progress = clearGameCheckpoint(req.user.id, req.params.gameId);
+  res.json({ ok: true, progress });
+});
+
+app.post('/api/progress/merge', requireAuth, (req, res) => {
+  const merged = mergeGuestProgress(req.user.id, req.body || {});
+  res.json(merged || { user: req.user, progress: getUserProgress(req.user.id) });
+});
+
+// ==================== CUSTOM GAMES & LEADERBOARD ====================
 
 app.get('/api/games', (_req, res) => {
   res.json({ games: getCustomGames() });
@@ -121,7 +277,7 @@ app.post('/api/leaderboard', (req, res) => {
   res.status(201).json({ entry });
 });
 
-// Serve built web app automatically when present (great for LAN mobile preview!)
+// Serve built web app automatically when present
 const webDist = path.resolve(__dirname, '..', '..', 'app', 'dist');
 if (fs.existsSync(webDist)) {
   app.use(express.static(webDist));
@@ -134,6 +290,9 @@ if (fs.existsSync(webDist)) {
 server.listen(PORT, '0.0.0.0', () => {
   const lanUrls = getLanIps().map((ip) => `http://${ip}:${PORT}`);
   console.log(`\n🚀 PlayForge Realtime Server listening on http://localhost:${PORT}`);
+  console.log(
+    `🔐 Google OAuth 2.0: ${isGoogleOAuthConfigured() ? 'ENABLED' : 'Not configured (Quick Gmail Sync enabled; set GOOGLE_CLIENT_ID in server/.env for Google OAuth)'}`
+  );
   if (lanUrls.length) {
     console.log(`📱 Android LAN URL(s): ${lanUrls.join(', ')}`);
   }

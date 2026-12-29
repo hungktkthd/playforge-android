@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,9 @@ function ensureStore() {
   if (!fs.existsSync(STORE_PATH)) {
     const initial = {
       customGames: SEED_CUSTOM_GAMES,
-      leaderboard: DEFAULT_LEADERBOARD
+      leaderboard: DEFAULT_LEADERBOARD,
+      users: {},
+      progress: {}
     };
     fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf8');
     return initial;
@@ -35,11 +38,15 @@ function ensureStore() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.customGames)) parsed.customGames = SEED_CUSTOM_GAMES;
     if (!Array.isArray(parsed.leaderboard)) parsed.leaderboard = DEFAULT_LEADERBOARD;
+    if (!parsed.users || typeof parsed.users !== 'object') parsed.users = {};
+    if (!parsed.progress || typeof parsed.progress !== 'object') parsed.progress = {};
     return parsed;
   } catch {
     const fallback = {
       customGames: SEED_CUSTOM_GAMES,
-      leaderboard: DEFAULT_LEADERBOARD
+      leaderboard: DEFAULT_LEADERBOARD,
+      users: {},
+      progress: {}
     };
     fs.writeFileSync(STORE_PATH, JSON.stringify(fallback, null, 2), 'utf8');
     return fallback;
@@ -51,6 +58,240 @@ let state = ensureStore();
 function save() {
   fs.writeFileSync(STORE_PATH, JSON.stringify(state, null, 2), 'utf8');
 }
+
+function computeLevel(xp) {
+  return Math.floor(Math.max(0, xp || 0) / 250) + 1;
+}
+
+function recomputeBadges(user, userProgress) {
+  const badges = new Set(user.badges || ['🎮 Tân binh']);
+  const gamesMap = userProgress?.games || {};
+  const playedIds = Object.keys(gamesMap);
+
+  if ((user.totalPlays || 0) >= 3) badges.add('🔥 Chiến binh năng nổ');
+  if ((user.totalWins || 0) >= 1) badges.add('🏆 Chiến thắng đầu tiên');
+  if ((gamesMap.caro?.wins || 0) >= 1) badges.add('⭕ Kỳ thủ Caro');
+  if ((gamesMap.snake?.bestScore || 0) >= 50) badges.add('🐍 Thợ săn Rắn Neon');
+  if ((gamesMap.quiz?.bestScore || 0) >= 1000) badges.add('🧠 Bộ não siêu tốc');
+  if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
+  if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
+
+  user.badges = [...badges];
+}
+
+function ensureUserProgress(userId) {
+  if (!state.progress[userId]) {
+    state.progress[userId] = { games: {}, history: [] };
+  }
+  if (!state.progress[userId].games) state.progress[userId].games = {};
+  if (!Array.isArray(state.progress[userId].history)) state.progress[userId].history = [];
+  return state.progress[userId];
+}
+
+// ==================== USERS & AUTH ====================
+
+export function upsertGoogleUser({ googleId, email, name, picture, provider = 'google', avatar = '🎮' }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const stableKey = googleId
+    ? `google_${googleId}`
+    : `acct_${crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 16)}`;
+
+  let existing = state.users[stableKey];
+  if (!existing && cleanEmail) {
+    existing = Object.values(state.users).find((u) => u.email === cleanEmail);
+  }
+
+  const now = new Date().toISOString();
+  if (existing) {
+    existing.email = cleanEmail || existing.email;
+    if (picture) existing.picture = picture;
+    if (googleId) existing.googleId = googleId;
+    if (provider === 'google') existing.provider = 'google';
+    existing.lastLoginAt = now;
+    const prog = ensureUserProgress(existing.id);
+    recomputeBadges(existing, prog);
+    save();
+    return existing;
+  }
+
+  const user = {
+    id: stableKey,
+    provider,
+    googleId: googleId || null,
+    email: cleanEmail,
+    name: String(name || cleanEmail.split('@')[0] || 'Google Gamer').trim().slice(0, 28),
+    picture: picture || '',
+    avatar: avatar || '🎮',
+    xp: 50,
+    level: 1,
+    totalPlays: 0,
+    totalWins: 0,
+    badges: ['🎮 Tân binh', '☁️ Đồng bộ Google'],
+    createdAt: now,
+    lastLoginAt: now
+  };
+  state.users[user.id] = user;
+  ensureUserProgress(user.id);
+  save();
+  return user;
+}
+
+export function getUserById(userId) {
+  return state.users[userId] || null;
+}
+
+export function updateUserProfile(userId, { name, avatar }) {
+  const user = state.users[userId];
+  if (!user) return null;
+  if (name && String(name).trim()) {
+    user.name = String(name).trim().slice(0, 28);
+  }
+  if (avatar && String(avatar).trim()) {
+    user.avatar = String(avatar).trim().slice(0, 8);
+  }
+  save();
+  return user;
+}
+
+// ==================== CLOUD PROGRESS SAVE ====================
+
+export function getUserProgress(userId) {
+  return ensureUserProgress(userId);
+}
+
+export function saveGameProgress(userId, gameId, payload = {}) {
+  const user = state.users[userId];
+  if (!user || !gameId) return null;
+
+  const prog = ensureUserProgress(userId);
+  const now = new Date().toISOString();
+  const prev = prog.games[gameId] || {
+    gameId,
+    gameTitle: payload.gameTitle || gameId,
+    gameIcon: payload.gameIcon || '🎮',
+    bestScore: 0,
+    playCount: 0,
+    wins: 0,
+    completed: false,
+    checkpoint: null,
+    checkpointLabel: '',
+    updatedAt: now
+  };
+
+  const incomingScore = Number(payload.score || 0);
+  const bestScore = Math.max(prev.bestScore || 0, Number(payload.bestScore || 0), incomingScore);
+
+  const nextEntry = {
+    ...prev,
+    gameId,
+    gameTitle: String(payload.gameTitle || prev.gameTitle || gameId).slice(0, 60),
+    gameIcon: String(payload.gameIcon || prev.gameIcon || '🎮').slice(0, 8),
+    bestScore,
+    playCount: prev.playCount + (payload.incrementPlay ? 1 : 0),
+    wins: prev.wins + (payload.won ? 1 : 0),
+    completed: Boolean(prev.completed || payload.completed),
+    checkpoint: payload.checkpoint !== undefined ? payload.checkpoint : prev.checkpoint,
+    checkpointLabel:
+      payload.checkpoint === null
+        ? ''
+        : payload.checkpointLabel !== undefined
+        ? String(payload.checkpointLabel).slice(0, 80)
+        : prev.checkpointLabel,
+    updatedAt: now
+  };
+
+  prog.games[gameId] = nextEntry;
+
+  if (payload.incrementPlay) user.totalPlays = (user.totalPlays || 0) + 1;
+  if (payload.won) user.totalWins = (user.totalWins || 0) + 1;
+
+  const xpGain = Math.max(0, Math.min(500, Math.round(Number(payload.addXp || 0))));
+  if (xpGain > 0) {
+    user.xp = (user.xp || 0) + xpGain;
+    user.level = computeLevel(user.xp);
+  }
+
+  if (payload.recordHistory) {
+    prog.history.unshift({
+      id: 'hist-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      gameId,
+      gameTitle: nextEntry.gameTitle,
+      gameIcon: nextEntry.gameIcon,
+      score: Math.max(0, Math.round(incomingScore)),
+      result: String(payload.result || (payload.won ? 'Chiến thắng' : 'Hoàn thành')).slice(0, 40),
+      playedAt: now
+    });
+    if (prog.history.length > 30) prog.history = prog.history.slice(0, 30);
+  }
+
+  recomputeBadges(user, prog);
+  save();
+  return { user, entry: nextEntry, progress: prog };
+}
+
+export function clearGameCheckpoint(userId, gameId) {
+  const user = state.users[userId];
+  if (!user) return null;
+  const prog = ensureUserProgress(userId);
+  if (prog.games[gameId]) {
+    prog.games[gameId].checkpoint = null;
+    prog.games[gameId].checkpointLabel = '';
+    prog.games[gameId].updatedAt = new Date().toISOString();
+    save();
+  }
+  return prog;
+}
+
+export function mergeGuestProgress(userId, guestProgress) {
+  const user = state.users[userId];
+  if (!user || !guestProgress || typeof guestProgress !== 'object') return null;
+
+  const prog = ensureUserProgress(userId);
+  const incomingGames = guestProgress.games || {};
+  for (const [gameId, g] of Object.entries(incomingGames)) {
+    if (!g || typeof g !== 'object') continue;
+    const prev = prog.games[gameId];
+    if (!prev) {
+      prog.games[gameId] = {
+        gameId,
+        gameTitle: g.gameTitle || gameId,
+        gameIcon: g.gameIcon || '🎮',
+        bestScore: Number(g.bestScore || 0),
+        playCount: Number(g.playCount || 0),
+        wins: Number(g.wins || 0),
+        completed: Boolean(g.completed),
+        checkpoint: g.checkpoint ?? null,
+        checkpointLabel: g.checkpointLabel || '',
+        updatedAt: g.updatedAt || new Date().toISOString()
+      };
+    } else {
+      prev.bestScore = Math.max(prev.bestScore || 0, Number(g.bestScore || 0));
+      prev.playCount = Math.max(prev.playCount || 0, Number(g.playCount || 0));
+      prev.wins = Math.max(prev.wins || 0, Number(g.wins || 0));
+      prev.completed = Boolean(prev.completed || g.completed);
+      if (!prev.checkpoint && g.checkpoint) {
+        prev.checkpoint = g.checkpoint;
+        prev.checkpointLabel = g.checkpointLabel || '';
+      }
+    }
+  }
+
+  const incomingHistory = Array.isArray(guestProgress.history) ? guestProgress.history : [];
+  if (incomingHistory.length > 0) {
+    const existingIds = new Set(prog.history.map((h) => h.id));
+    for (const h of incomingHistory) {
+      if (h?.id && !existingIds.has(h.id)) prog.history.push(h);
+    }
+    prog.history.sort((a, b) => String(b.playedAt || '').localeCompare(String(a.playedAt || '')));
+    prog.history = prog.history.slice(0, 30);
+  }
+
+  recomputeBadges(user, prog);
+  save();
+  return { user, progress: prog };
+}
+
+// ==================== CUSTOM GAMES & LEADERBOARD ====================
 
 export function getCustomGames() {
   return state.customGames;
@@ -80,6 +321,11 @@ export function createCustomGame(payload) {
     createdAt: new Date().toISOString()
   };
   state.customGames.unshift(game);
+  if (state.users[game.authorId]) {
+    state.users[game.authorId].xp = (state.users[game.authorId].xp || 0) + 80;
+    state.users[game.authorId].level = computeLevel(state.users[game.authorId].xp);
+    recomputeBadges(state.users[game.authorId], ensureUserProgress(game.authorId));
+  }
   save();
   return game;
 }
@@ -154,7 +400,6 @@ export function submitScore({ gameId, gameName, playerName, avatar, score }) {
   };
 
   state.leaderboard.push(entry);
-  // Keep top 250 entries overall
   state.leaderboard.sort((a, b) => b.score - a.score);
   if (state.leaderboard.length > 250) {
     state.leaderboard = state.leaderboard.slice(0, 250);

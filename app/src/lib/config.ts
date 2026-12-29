@@ -1,10 +1,12 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import type { PlayerProfile } from '../types';
+import type { PlayerProfile, SaveProgressPayload, UserProgressStore } from '../types';
 
 const PROFILE_KEY = 'playforge_profile_v1';
 const SERVER_URL_KEY = 'playforge_server_url_v1';
+const AUTH_TOKEN_KEY = 'playforge_auth_token_v1';
+const LOCAL_PROGRESS_KEY = 'playforge_local_progress_v1';
 
 export const AVATAR_OPTIONS = [
   '🎮', '🚀', '🐉', '🦊', '⚡', '👑', '🤖', '🔥', '👾', '🐱', '🦅', '💎'
@@ -16,13 +18,10 @@ export function isNativeAndroid(): boolean {
 
 export function getDefaultServerUrl(): string {
   if (Capacitor.isNativePlatform()) {
-    // 10.0.2.2 reaches host machine localhost from Android Emulator;
-    // real Android devices can configure LAN IP in Profile -> Cài đặt Server.
     return 'http://10.0.2.2:4000';
   }
   if (typeof window !== 'undefined') {
     const { hostname, port, protocol } = window.location;
-    // In Vite dev server (5173), connect directly to port 4000 on same host (works over LAN too!)
     if (port === '5173' || port === '4173') {
       return `${protocol}//${hostname}:4000`;
     }
@@ -36,7 +35,7 @@ export function getServerUrl(): string {
     const saved = localStorage.getItem(SERVER_URL_KEY);
     if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
   } catch {
-    // ignore storage errors
+    // ignore
   }
   return getDefaultServerUrl();
 }
@@ -55,6 +54,23 @@ export function setServerUrl(url: string): string {
   return clean || getDefaultServerUrl();
 }
 
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (!token) localStorage.removeItem(AUTH_TOKEN_KEY);
+    else localStorage.setItem(AUTH_TOKEN_KEY, token);
+  } catch {
+    // ignore
+  }
+}
+
 export function loadProfile(): PlayerProfile {
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
@@ -70,6 +86,12 @@ export function loadProfile(): PlayerProfile {
     id: 'player-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     name: `Gamer${randomTag}`,
     avatar: AVATAR_OPTIONS[Math.floor(Math.random() * AVATAR_OPTIONS.length)],
+    provider: 'guest',
+    xp: 0,
+    level: 1,
+    totalPlays: 0,
+    totalWins: 0,
+    badges: ['🎮 Tân binh'],
   };
   saveProfile(profile);
   return profile;
@@ -81,6 +103,91 @@ export function saveProfile(profile: PlayerProfile): void {
   } catch {
     // ignore
   }
+}
+
+export function loadLocalProgress(): UserProgressStore {
+  try {
+    const raw = localStorage.getItem(LOCAL_PROGRESS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          games: parsed.games || {},
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { games: {}, history: [] };
+}
+
+export function saveLocalProgress(store: UserProgressStore): void {
+  try {
+    localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(store));
+  } catch {
+    // ignore
+  }
+}
+
+export function applyProgressUpdateLocally(
+  current: UserProgressStore,
+  gameId: string,
+  payload: SaveProgressPayload
+): UserProgressStore {
+  const now = new Date().toISOString();
+  const prev = current.games[gameId] || {
+    gameId,
+    gameTitle: payload.gameTitle || gameId,
+    gameIcon: payload.gameIcon || '🎮',
+    bestScore: 0,
+    playCount: 0,
+    wins: 0,
+    completed: false,
+    checkpoint: null,
+    checkpointLabel: '',
+    updatedAt: now,
+  };
+  const incomingScore = Number(payload.score || 0);
+  const nextEntry = {
+    ...prev,
+    gameId,
+    gameTitle: payload.gameTitle || prev.gameTitle,
+    gameIcon: payload.gameIcon || prev.gameIcon,
+    bestScore: Math.max(prev.bestScore || 0, Number(payload.bestScore || 0), incomingScore),
+    playCount: prev.playCount + (payload.incrementPlay ? 1 : 0),
+    wins: prev.wins + (payload.won ? 1 : 0),
+    completed: Boolean(prev.completed || payload.completed),
+    checkpoint: payload.checkpoint !== undefined ? payload.checkpoint : prev.checkpoint,
+    checkpointLabel:
+      payload.checkpoint === null
+        ? ''
+        : payload.checkpointLabel !== undefined
+        ? payload.checkpointLabel
+        : prev.checkpointLabel,
+    updatedAt: now,
+  };
+
+  const nextHistory = [...current.history];
+  if (payload.recordHistory) {
+    nextHistory.unshift({
+      id: 'lhist-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      gameId,
+      gameTitle: nextEntry.gameTitle,
+      gameIcon: nextEntry.gameIcon,
+      score: Math.max(0, Math.round(incomingScore)),
+      result: payload.result || (payload.won ? 'Chiến thắng' : 'Hoàn thành'),
+      playedAt: now,
+    });
+  }
+
+  const nextStore: UserProgressStore = {
+    games: { ...current.games, [gameId]: nextEntry },
+    history: nextHistory.slice(0, 30),
+  };
+  saveLocalProgress(nextStore);
+  return nextStore;
 }
 
 export async function triggerHaptic(style: 'light' | 'medium' = 'light'): Promise<void> {
@@ -103,6 +210,6 @@ export async function initNativeShell(): Promise<void> {
     await StatusBar.setStyle({ style: Style.Dark });
     await StatusBar.setBackgroundColor({ color: '#090B14' });
   } catch {
-    // ignore on unsupported WebView
+    // ignore
   }
 }

@@ -16,6 +16,8 @@ import { triggerHaptic } from '../lib/config';
 interface MapGamePlayerProps {
   title: string;
   mapData: MapData;
+  savedCheckpoint?: any;
+  onSaveCheckpoint?: (checkpoint: any, label: string, meta?: { completed?: boolean; score?: number }) => void;
   onSubmitScore?: (score: number) => void;
   onLiveScore?: (score: number) => void;
 }
@@ -29,6 +31,8 @@ const THEMES = {
 export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
   title,
   mapData,
+  savedCheckpoint,
+  onSaveCheckpoint,
   onSubmitScore,
   onLiveScore,
 }) => {
@@ -47,7 +51,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
     status: 'playing' as 'playing' | 'won' | 'dead',
   });
 
-  const initGame = () => {
+  const initGame = (useSaved = false) => {
     let sx = 1;
     let sy = 1;
     const coins = new Set<string>();
@@ -67,22 +71,36 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       }
     }
 
+    const canRestore = Boolean(
+      useSaved &&
+        savedCheckpoint &&
+        typeof savedCheckpoint.px === 'number' &&
+        typeof savedCheckpoint.py === 'number' &&
+        Array.isArray(savedCheckpoint.coins)
+    );
+
+    const restoredCoins = canRestore ? new Set<string>(savedCheckpoint.coins) : coins;
+    const restoredScore = canRestore ? Number(savedCheckpoint.score || 0) : 0;
+
     stateRef.current = {
-      px: sx,
-      py: sy,
-      coins,
+      px: canRestore ? savedCheckpoint.px : sx,
+      py: canRestore ? savedCheckpoint.py : sy,
+      coins: restoredCoins,
       bots,
-      score: 0,
+      score: restoredScore,
       startTime: Date.now(),
       status: 'playing',
     };
-    setCoinsLeft(coins.size);
-    setScore(0);
+    setCoinsLeft(restoredCoins.size);
+    setScore(restoredScore);
     setStatus('playing');
+    if (!useSaved) {
+      onSaveCheckpoint?.(null, '');
+    }
   };
 
   useEffect(() => {
-    initGame();
+    initGame(true);
   }, [mapData]);
 
   const movePlayer = (dx: number, dy: number) => {
@@ -112,6 +130,11 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       setCoinsLeft(st.coins.size);
       setScore(st.score);
       onLiveScore?.(st.score);
+      onSaveCheckpoint?.(
+        { px: st.px, py: st.py, coins: [...st.coins], score: st.score },
+        `Còn ${st.coins.size} xu vàng • ${st.score} đ`,
+        { score: st.score }
+      );
     }
 
     if (tile === 3 && st.coins.size === 0) {
@@ -123,6 +146,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       setStatus('won');
       triggerHaptic('medium');
       onLiveScore?.(st.score);
+      onSaveCheckpoint?.(null, '', { completed: true, score: st.score });
       onSubmitScore?.(st.score);
     }
   };
@@ -268,7 +292,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
             <div className="text-sm font-bold text-cyan-300">Điểm: {score}</div>
             <button
               type="button"
-              onClick={initGame}
+              onClick={() => initGame(false)}
               className="mt-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 font-extrabold text-white flex items-center gap-2"
             >
               <RotateCcw className="w-4 h-4" /> Chơi lại

@@ -8,6 +8,8 @@ interface QuizGameProps {
   profile: PlayerProfile;
   socket: Socket;
   room?: RoomFull | null;
+  savedCheckpoint?: any;
+  onSaveCheckpoint?: (checkpoint: any, label: string, meta?: { completed?: boolean; score?: number }) => void;
   onSubmitScore?: (score: number) => void;
   onRematch?: () => void;
 }
@@ -61,6 +63,8 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   profile,
   socket,
   room,
+  savedCheckpoint,
+  onSaveCheckpoint,
   onSubmitScore,
   onRematch,
 }) => {
@@ -71,9 +75,19 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   const [selectedOnline, setSelectedOnline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
 
+  const hasSaved = Boolean(
+    !isOnline &&
+      savedCheckpoint &&
+      typeof savedCheckpoint.idx === 'number' &&
+      savedCheckpoint.idx > 0 &&
+      savedCheckpoint.idx < SOLO_QUESTIONS.length
+  );
+
   // Solo mode state
-  const [soloIdx, setSoloIdx] = useState(0);
-  const [soloScore, setSoloScore] = useState(0);
+  const [soloIdx, setSoloIdx] = useState<number>(() => (hasSaved ? savedCheckpoint.idx : 0));
+  const [soloScore, setSoloScore] = useState<number>(() =>
+    hasSaved ? Number(savedCheckpoint.score || 0) : 0
+  );
   const [soloPick, setSoloPick] = useState<number | null>(null);
   const [soloDone, setSoloDone] = useState(false);
   const [soloTimeLeft, setSoloTimeLeft] = useState(12);
@@ -103,11 +117,17 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   const advanceSolo = () => {
     if (soloIdx + 1 >= SOLO_QUESTIONS.length) {
       setSoloDone(true);
+      onSaveCheckpoint?.(null, '', { completed: true, score: soloScore });
       if (soloScore > 0) onSubmitScore?.(soloScore);
     } else {
-      setSoloIdx((i) => i + 1);
+      const nextIdx = soloIdx + 1;
+      setSoloIdx(nextIdx);
       setSoloPick(null);
       setSoloTimeLeft(12);
+      onSaveCheckpoint?.(
+        { idx: nextIdx, score: soloScore },
+        `Đang ở Câu ${nextIdx + 1}/${SOLO_QUESTIONS.length} • ${soloScore} đ`
+      );
     }
   };
 
@@ -126,11 +146,17 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     setTimeout(() => {
       if (soloIdx + 1 >= SOLO_QUESTIONS.length) {
         setSoloDone(true);
+        onSaveCheckpoint?.(null, '', { completed: true, score: nextScore });
         if (nextScore > 0) onSubmitScore?.(nextScore);
       } else {
-        setSoloIdx((i) => i + 1);
+        const nextIdx = soloIdx + 1;
+        setSoloIdx(nextIdx);
         setSoloPick(null);
         setSoloTimeLeft(12);
+        onSaveCheckpoint?.(
+          { idx: nextIdx, score: nextScore },
+          `Đang ở Câu ${nextIdx + 1}/${SOLO_QUESTIONS.length} • ${nextScore} đ`
+        );
       }
     }, 1100);
   };
@@ -141,6 +167,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     setSoloPick(null);
     setSoloDone(false);
     setSoloTimeLeft(12);
+    onSaveCheckpoint?.(null, '');
   };
 
   if (isOnline) {

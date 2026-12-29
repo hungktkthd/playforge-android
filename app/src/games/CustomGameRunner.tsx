@@ -9,21 +9,32 @@ interface CustomGameRunnerProps {
   profile: PlayerProfile;
   socket: Socket;
   inRoom?: boolean;
+  savedCheckpoint?: any;
+  onSaveCheckpoint?: (checkpoint: any, label: string, meta?: { completed?: boolean; score?: number }) => void;
   onSubmitScore?: (score: number) => void;
   onLiveScore?: (score: number) => void;
 }
 
-function injectPlayForgeSdk(rawHtml: string, profile: PlayerProfile): string {
+function injectPlayForgeSdk(rawHtml: string, profile: PlayerProfile, initialSaved: any): string {
   const sdkScript = `<script>
 (function(){
   const listeners = [];
+  let cachedProgress = ${JSON.stringify(initialSaved ?? null)};
   window.PlayForge = {
-    getPlayer: function(){ return ${JSON.stringify({ id: profile.id, name: profile.name, avatar: profile.avatar })}; },
+    getPlayer: function(){ return ${JSON.stringify({ id: profile.id, name: profile.name, avatar: profile.avatar, email: profile.email || '' })}; },
     submitScore: function(score){
       window.parent.postMessage({ __playforge: true, type: 'submitScore', score: Number(score) || 0 }, '*');
     },
     reportLiveScore: function(score){
       window.parent.postMessage({ __playforge: true, type: 'liveScore', score: Number(score) || 0 }, '*');
+    },
+    saveProgress: function(data, label){
+      cachedProgress = data;
+      window.parent.postMessage({ __playforge: true, type: 'saveProgress', data: data, label: label || 'Đã lưu tiến trình' }, '*');
+      return Promise.resolve(true);
+    },
+    loadProgress: function(){
+      return Promise.resolve(cachedProgress);
     },
     sendEvent: function(data){
       window.parent.postMessage({ __playforge: true, type: 'roomEvent', data: data }, '*');
@@ -49,6 +60,8 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
   profile,
   socket,
   inRoom,
+  savedCheckpoint,
+  onSaveCheckpoint,
   onSubmitScore,
   onLiveScore,
 }) => {
@@ -57,8 +70,8 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
 
   const srcDoc = useMemo(() => {
     if (game.type !== 'code') return '';
-    return injectPlayForgeSdk(game.code || '', profile);
-  }, [game.type, game.code, profile.id, profile.name, profile.avatar]);
+    return injectPlayForgeSdk(game.code || '', profile, savedCheckpoint);
+  }, [game.type, game.code, profile.id, profile.name, profile.avatar, reloadKey]);
 
   useEffect(() => {
     if (game.type === 'map') return;
@@ -71,6 +84,8 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
       } else if (msg.type === 'liveScore' && msg.score > 0) {
         onLiveScore?.(msg.score);
         if (inRoom) socket.emit('custom:score', { score: msg.score });
+      } else if (msg.type === 'saveProgress') {
+        onSaveCheckpoint?.(msg.data, String(msg.label || 'Đã lưu tiến trình HTML5'));
       } else if (msg.type === 'roomEvent' && inRoom) {
         socket.emit('custom:event', msg.data);
       }
@@ -89,13 +104,15 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
       window.removeEventListener('message', onMessage);
       socket.off('custom:event', onSocketEvent);
     };
-  }, [game.type, inRoom, socket, onSubmitScore, onLiveScore]);
+  }, [game.type, inRoom, socket, onSubmitScore, onLiveScore, onSaveCheckpoint]);
 
   if (game.type === 'map' && game.mapData) {
     return (
       <MapGamePlayer
         title={game.title}
         mapData={game.mapData}
+        savedCheckpoint={savedCheckpoint}
+        onSaveCheckpoint={onSaveCheckpoint}
         onSubmitScore={onSubmitScore}
         onLiveScore={(sc) => {
           onLiveScore?.(sc);
@@ -109,7 +126,7 @@ export const CustomGameRunner: React.FC<CustomGameRunnerProps> = ({
     <div className="relative w-full h-full flex flex-col bg-[#070B16]">
       <div className="flex items-center justify-between px-3 py-1.5 bg-slate-950/90 border-b border-slate-800/80 text-[11px] text-slate-400">
         <span className="truncate">
-          {game.icon} {game.title} • {game.type === 'url' ? 'Web Embed' : 'PlayForge HTML5 SDK'}
+          {game.icon} {game.title} • {game.type === 'url' ? 'Web Embed' : 'PlayForge Cloud Save SDK'}
         </span>
         <button
           type="button"

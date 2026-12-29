@@ -4,6 +4,64 @@ export interface PlayerProfile {
   id: string;
   name: string;
   avatar: string;
+  email?: string;
+  picture?: string;
+  provider?: 'guest' | 'google' | 'google-quick';
+  xp?: number;
+  level?: number;
+  totalPlays?: number;
+  totalWins?: number;
+  badges?: string[];
+}
+
+export interface AuthConfig {
+  configured: boolean;
+  clientId: string;
+  redirectUri: string;
+  publicBase: string;
+}
+
+export interface GameProgressEntry {
+  gameId: string;
+  gameTitle: string;
+  gameIcon: string;
+  bestScore: number;
+  playCount: number;
+  wins: number;
+  completed: boolean;
+  checkpoint: any;
+  checkpointLabel: string;
+  updatedAt: string;
+}
+
+export interface PlayHistoryItem {
+  id: string;
+  gameId: string;
+  gameTitle: string;
+  gameIcon: string;
+  score: number;
+  result: string;
+  playedAt: string;
+}
+
+export interface UserProgressStore {
+  games: Record<string, GameProgressEntry>;
+  history: PlayHistoryItem[];
+}
+
+export interface SaveProgressPayload {
+  gameTitle?: string;
+  gameIcon?: string;
+  score?: number;
+  bestScore?: number;
+  incrementPlay?: boolean;
+  won?: boolean;
+  completed?: boolean;
+  checkpoint?: any;
+  checkpointLabel?: string;
+  addXp?: number;
+  recordHistory?: boolean;
+  result?: string;
 }
 
 export interface BuiltinGame {
@@ -104,6 +162,7 @@ export interface ServerHealth {
   ok: boolean;
   name: string;
   port: number;
+  googleAuthConfigured?: boolean;
   lanUrls: string[];
   onlineUsers: number;
   roomCount: number;

@@ -9,31 +9,50 @@ import {
   Users,
 } from 'lucide-react';
 import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import type {
+  AuthConfig,
   BuiltinGame,
   CustomGame,
+  GameProgressEntry,
   PlayerProfile,
   RoomFull,
   RoomSummary,
+  SaveProgressPayload,
   ServerHealth,
   TabKey,
+  UserProgressStore,
 } from './types';
 import {
+  applyProgressUpdateLocally,
+  getAuthToken,
+  getServerUrl,
   initNativeShell,
+  loadLocalProgress,
   loadProfile,
+  saveLocalProgress,
   saveProfile,
+  setAuthToken,
   triggerHaptic,
 } from './lib/config';
 import {
+  BUILTIN_GAMES,
+  clearCloudCheckpoint,
   editCustomGame,
+  fetchAuthConfig,
+  fetchCurrentAccount,
   fetchCustomGames,
   fetchHealth,
   likeCustomGame,
+  mergeLocalProgressToCloud,
   postScore,
   publishCustomGame,
+  quickGoogleSignIn,
   recordGamePlay,
   removeCustomGame,
+  saveCloudProgress,
+  updateCloudProfile,
 } from './lib/api';
 import { getSocket, reconnectSocket } from './lib/socket';
 import { HubScreen } from './components/HubScreen';
@@ -54,6 +73,9 @@ type ActivePlaySession =
 export default function App() {
   const [tab, setTab] = useState<TabKey>('hub');
   const [profile, setProfile] = useState<PlayerProfile>(() => loadProfile());
+  const [isSignedIn, setIsSignedIn] = useState<boolean>(() => Boolean(getAuthToken()));
+  const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
+  const [progress, setProgress] = useState<UserProgressStore>(() => loadLocalProgress());
   const [socket, setSocket] = useState(() => getSocket());
   const [connected, setConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState(1);
@@ -72,29 +94,113 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2800);
+    const t = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Complete session sign-in using a JWT token returned from Google OAuth callback
+  const completeAuthWithToken = useCallback(
+    async (token: string, shouldMergeGuest = true) => {
+      setAuthToken(token);
+      try {
+        const localGuest = loadLocalProgress();
+        if (
+          shouldMergeGuest &&
+          (Object.keys(localGuest.games || {}).length > 0 || localGuest.history.length > 0)
+        ) {
+          const merged = await mergeLocalProgressToCloud(localGuest);
+          setProfile(merged.user);
+          saveProfile(merged.user);
+          setProgress(merged.progress);
+          saveLocalProgress(merged.progress);
+        } else {
+          const data = await fetchCurrentAccount();
+          setProfile(data.user);
+          saveProfile(data.user);
+          setProgress(data.progress);
+          saveLocalProgress(data.progress);
+        }
+        setIsSignedIn(true);
+        notify('☁️ Đăng nhập Google thành công! Đã đồng bộ quá trình chơi.');
+      } catch {
+        setAuthToken(null);
+        setIsSignedIn(false);
+        notify('Phiên đăng nhập Google đã hết hạn, vui lòng thử lại.');
+      }
+    },
+    [notify]
+  );
+
   const loadInitialData = useCallback(async () => {
     try {
-      const [games, h] = await Promise.all([fetchCustomGames(), fetchHealth()]);
+      const [games, h, cfg] = await Promise.all([
+        fetchCustomGames(),
+        fetchHealth(),
+        fetchAuthConfig().catch(() => null),
+      ]);
       setCustomGames(games);
       setHealth(h);
+      if (cfg) setAuthConfig(cfg);
+
+      const token = getAuthToken();
+      if (token) {
+        try {
+          const me = await fetchCurrentAccount();
+          setProfile(me.user);
+          saveProfile(me.user);
+          setProgress(me.progress);
+          saveLocalProgress(me.progress);
+          setIsSignedIn(true);
+        } catch {
+          setAuthToken(null);
+          setIsSignedIn(false);
+        }
+      }
     } catch {
-      // keep existing state when offline
+      // keep local state if offline
     }
   }, []);
 
+  // Handle Google OAuth return query parameter on Web (?authToken=...)
   useEffect(() => {
     initNativeShell();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('authToken');
+      const authError = params.get('authError');
+      if (token) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        completeAuthWithToken(token, true);
+      } else if (authError) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        notify(`Đăng nhập Google bị hủy hoặc lỗi (${authError}).`);
+      }
+    }
     loadInitialData();
-  }, [loadInitialData]);
+  }, [completeAuthWithToken, loadInitialData, notify]);
 
-  // Android hardware back button handling
+  // Android deep link handler (com.playforge.arcade://auth/callback?authToken=...) + Back button
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const listener = CapApp.addListener('backButton', () => {
+
+    const urlListener = CapApp.addListener('appUrlOpen', ({ url }) => {
+      if (!url || !url.startsWith('com.playforge.arcade://auth')) return;
+      try {
+        const parsed = new URL(url);
+        const token = parsed.searchParams.get('authToken') || parsed.searchParams.get('token');
+        const err = parsed.searchParams.get('authError');
+        Browser.close().catch(() => {});
+        if (token) {
+          completeAuthWithToken(token, true);
+        } else if (err) {
+          notify(`Đăng nhập Google không thành công (${err}).`);
+        }
+      } catch {
+        // ignore malformed URL
+      }
+    });
+
+    const backListener = CapApp.addListener('backButton', () => {
       if (activePlay) {
         setActivePlay(null);
       } else if (activeRoom) {
@@ -106,10 +212,12 @@ export default function App() {
         CapApp.exitApp();
       }
     });
+
     return () => {
-      listener.then((h) => h.remove());
+      urlListener.then((h) => h.remove());
+      backListener.then((h) => h.remove());
     };
-  }, [activePlay, activeRoom, tab, socket]);
+  }, [activePlay, activeRoom, tab, socket, completeAuthWithToken, notify]);
 
   // Socket event bindings
   useEffect(() => {
@@ -118,24 +226,18 @@ export default function App() {
       socket.emit('lobby:get');
       loadInitialData();
     };
-    const onDisconnect = () => {
-      setConnected(false);
-    };
+    const onDisconnect = () => setConnected(false);
     const onLobby = (data: { onlineUsers: number; rooms: RoomSummary[] }) => {
       setOnlineUsers(data.onlineUsers || 1);
       setPublicRooms(data.rooms || []);
     };
-    const onRoomUpdate = (room: RoomFull) => {
-      setActiveRoom(room);
-    };
+    const onRoomUpdate = (room: RoomFull) => setActiveRoom(room);
     const onCatalog = () => {
       fetchCustomGames()
         .then(setCustomGames)
         .catch(() => {});
     };
-    const onLeaderboard = () => {
-      setLbRefresh((n) => n + 1);
-    };
+    const onLeaderboard = () => setLbRefresh((n) => n + 1);
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
@@ -156,9 +258,121 @@ export default function App() {
     };
   }, [socket, loadInitialData]);
 
-  const handleUpdateProfile = (next: PlayerProfile) => {
+  // Save progress locally AND sync to cloud account when signed in
+  const recordProgress = useCallback(
+    async (gameId: string, payload: SaveProgressPayload) => {
+      setProgress((prev) => applyProgressUpdateLocally(prev, gameId, payload));
+      if (getAuthToken()) {
+        try {
+          const res = await saveCloudProgress(gameId, payload);
+          setProfile(res.user);
+          saveProfile(res.user);
+          setProgress(res.progress);
+          saveLocalProgress(res.progress);
+        } catch {
+          // local save already succeeded
+        }
+      }
+    },
+    []
+  );
+
+  const handleClearCheckpoint = useCallback(
+    async (gameId: string) => {
+      setProgress((prev) => {
+        const nextGames = { ...prev.games };
+        if (nextGames[gameId]) {
+          nextGames[gameId] = { ...nextGames[gameId], checkpoint: null, checkpointLabel: '' };
+        }
+        const next = { ...prev, games: nextGames };
+        saveLocalProgress(next);
+        return next;
+      });
+      if (getAuthToken()) {
+        try {
+          const res = await clearCloudCheckpoint(gameId);
+          setProgress(res.progress);
+          saveLocalProgress(res.progress);
+        } catch {
+          // ignore
+        }
+      }
+      notify('Đã xóa bản lưu chơi dở.');
+    },
+    [notify]
+  );
+
+  const handleStartGoogleOAuth = async () => {
+    const serverBase = getServerUrl();
+    const returnUrl = Capacitor.isNativePlatform()
+      ? 'com.playforge.arcade://auth/callback'
+      : `${window.location.origin}${window.location.pathname}`;
+    const oauthUrl = `${serverBase}/api/auth/google/start?returnUrl=${encodeURIComponent(returnUrl)}`;
+
+    if (Capacitor.isNativePlatform()) {
+      await Browser.open({ url: oauthUrl, presentationStyle: 'popover' });
+    } else {
+      window.location.href = oauthUrl;
+    }
+  };
+
+  const handleQuickGoogleSignIn = async (email: string, name?: string) => {
+    try {
+      const res = await quickGoogleSignIn({ email, name, avatar: profile.avatar });
+      setAuthToken(res.token);
+      const localGuest = loadLocalProgress();
+      let finalUser = res.user;
+      let finalProg = res.progress;
+      if (Object.keys(localGuest.games || {}).length > 0 || localGuest.history.length > 0) {
+        const merged = await mergeLocalProgressToCloud(localGuest);
+        finalUser = merged.user;
+        finalProg = merged.progress;
+      }
+      setProfile(finalUser);
+      saveProfile(finalUser);
+      setProgress(finalProg);
+      saveLocalProgress(finalProg);
+      setIsSignedIn(true);
+      notify(`☁️ Đã đăng nhập & đồng bộ với ${finalUser.email}!`);
+    } catch (err: any) {
+      notify(err?.message || 'Không thể đăng nhập lúc này.');
+    }
+  };
+
+  const handleSignOut = () => {
+    setAuthToken(null);
+    setIsSignedIn(false);
+    const guestProfile: PlayerProfile = {
+      id: 'player-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: `Gamer${Math.floor(100 + Math.random() * 900)}`,
+      avatar: '🎮',
+      provider: 'guest',
+      xp: 0,
+      level: 1,
+      totalPlays: 0,
+      totalWins: 0,
+      badges: ['🎮 Tân binh'],
+    };
+    setProfile(guestProfile);
+    saveProfile(guestProfile);
+    const emptyProg: UserProgressStore = { games: {}, history: [] };
+    setProgress(emptyProg);
+    saveLocalProgress(emptyProg);
+    notify('Đã đăng xuất khỏi tài khoản Google.');
+  };
+
+  const handleUpdateProfile = async (next: PlayerProfile) => {
     setProfile(next);
     saveProfile(next);
+    if (getAuthToken()) {
+      try {
+        const res = await updateCloudProfile({ name: next.name, avatar: next.avatar });
+        setProfile(res.user);
+        saveProfile(res.user);
+      } catch {
+        // ignore offline error
+      }
+    }
   };
 
   const handleServerUrlChanged = () => {
@@ -169,8 +383,17 @@ export default function App() {
   };
 
   const handleSubmitScore = useCallback(
-    async (gameId: string, gameName: string, score: number) => {
+    async (gameId: string, gameName: string, score: number, gameIcon = '🎮') => {
       if (score <= 0) return;
+      recordProgress(gameId, {
+        gameTitle: gameName,
+        gameIcon,
+        score,
+        incrementPlay: true,
+        addXp: Math.min(120, Math.max(20, Math.round(score / 15))),
+        recordHistory: true,
+        result: `Đạt ${score} điểm`,
+      });
       try {
         await postScore({
           gameId,
@@ -182,10 +405,10 @@ export default function App() {
         setLbRefresh((n) => n + 1);
         notify(`🏆 Đã lưu kỷ lục ${score} điểm (${gameName})!`);
       } catch {
-        // ignore offline submit errors
+        // local progress already saved
       }
     },
-    [profile.name, profile.avatar, notify]
+    [profile.name, profile.avatar, notify, recordProgress]
   );
 
   const handleCreateRoom = (opts: {
@@ -252,6 +475,20 @@ export default function App() {
     setActivePlay({ kind: 'custom', game });
   };
 
+  const handleResumeSavedGame = (entry: GameProgressEntry) => {
+    const builtin = BUILTIN_GAMES.find((b) => b.id === entry.gameId);
+    if (builtin) {
+      setActivePlay({ kind: 'builtin', game: builtin });
+      return;
+    }
+    const custom = customGames.find((c) => c.id === entry.gameId);
+    if (custom) {
+      handlePlayCustomGame(custom);
+      return;
+    }
+    notify('Không tìm thấy game này trong kho hiện tại.');
+  };
+
   const handleLikeGame = async (id: string) => {
     triggerHaptic('light');
     try {
@@ -272,6 +509,14 @@ export default function App() {
         const created = await publishCustomGame(payload);
         setCustomGames((prev) => [created, ...prev.filter((x) => x.id !== created.id)]);
         notify(`🚀 Đã đăng "${created.title}" lên Kho Game Online!`);
+        if (getAuthToken()) {
+          fetchCurrentAccount()
+            .then((me) => {
+              setProfile(me.user);
+              saveProfile(me.user);
+            })
+            .catch(() => {});
+        }
       }
       setTab('hub');
     } catch (err: any) {
@@ -303,6 +548,9 @@ export default function App() {
       <main className="flex-1 safe-top overflow-y-auto">
         {tab === 'hub' && (
           <HubScreen
+            profile={profile}
+            isSignedIn={isSignedIn}
+            progress={progress}
             onlineUsers={onlineUsers}
             roomCount={publicRooms.length}
             connected={connected}
@@ -315,9 +563,11 @@ export default function App() {
               handleCreateRoom({ gameId: g.id, gameTitle: g.title, gameIcon: g.icon })
             }
             onPlayCustomGame={handlePlayCustomGame}
+            onResumeSavedGame={handleResumeSavedGame}
             onLikeCustomGame={handleLikeGame}
             onOpenStudio={() => setTab('studio')}
             onOpenRooms={() => setTab('rooms')}
+            onOpenProfileAuth={() => setTab('profile')}
           />
         )}
 
@@ -332,7 +582,7 @@ export default function App() {
             onCreateRoom={handleCreateRoom}
             onJoinRoom={handleJoinRoom}
             onLeaveRoom={handleLeaveRoom}
-            onSubmitScore={handleSubmitScore}
+            onSubmitScore={(gid, gname, sc) => handleSubmitScore(gid, gname, sc)}
             onNotify={notify}
           />
         )}
@@ -355,11 +605,19 @@ export default function App() {
         {tab === 'profile' && (
           <ProfileScreen
             profile={profile}
+            isSignedIn={isSignedIn}
+            authConfig={authConfig}
+            progress={progress}
             connected={connected}
             health={health}
             customGames={customGames}
+            onStartGoogleOAuth={handleStartGoogleOAuth}
+            onQuickGoogleSignIn={handleQuickGoogleSignIn}
+            onSignOut={handleSignOut}
             onUpdateProfile={handleUpdateProfile}
             onServerUrlChanged={handleServerUrlChanged}
+            onResumeSavedGame={handleResumeSavedGame}
+            onClearCheckpoint={handleClearCheckpoint}
             onPlayGame={handlePlayCustomGame}
             onEditGame={(g) => {
               setEditingGame(g);
@@ -416,21 +674,54 @@ export default function App() {
               <CaroGame
                 profile={profile}
                 socket={socket}
-                onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro Online', sc)}
+                savedCheckpoint={progress.games?.caro?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('caro', {
+                    gameTitle: 'Cờ Caro Online',
+                    gameIcon: '⭕',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    won: meta?.won,
+                    score: meta?.score,
+                    addXp: meta?.won ? 60 : 0,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro Online', sc, '⭕')}
               />
             )}
             {activePlay.kind === 'builtin' && activePlay.game.id === 'quiz' && (
               <QuizGame
                 profile={profile}
                 socket={socket}
-                onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ', sc)}
+                savedCheckpoint={progress.games?.quiz?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('quiz', {
+                    gameTitle: 'Đố Vui Tốc Độ',
+                    gameIcon: '🧠',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    completed: meta?.completed,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ', sc, '🧠')}
               />
             )}
             {activePlay.kind === 'builtin' && activePlay.game.id === 'snake' && (
               <SnakeGame
                 profile={profile}
                 socket={socket}
-                onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn Neon', sc)}
+                savedCheckpoint={progress.games?.snake?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('snake', {
+                    gameTitle: 'Đấu Trường Rắn Neon',
+                    gameIcon: '🐍',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn Neon', sc, '🐍')}
               />
             )}
             {activePlay.kind === 'custom' && (
@@ -438,8 +729,25 @@ export default function App() {
                 game={activePlay.game}
                 profile={profile}
                 socket={socket}
+                savedCheckpoint={progress.games?.[activePlay.game.id]?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress(activePlay.game.id, {
+                    gameTitle: activePlay.game.title,
+                    gameIcon: activePlay.game.icon,
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    completed: meta?.completed,
+                    score: meta?.score,
+                    addXp: meta?.completed ? 75 : 0,
+                  })
+                }
                 onSubmitScore={(sc) =>
-                  handleSubmitScore(activePlay.game.id, activePlay.game.title, sc)
+                  handleSubmitScore(
+                    activePlay.game.id,
+                    activePlay.game.title,
+                    sc,
+                    activePlay.game.icon
+                  )
                 }
               />
             )}

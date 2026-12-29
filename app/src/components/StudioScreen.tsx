@@ -453,9 +453,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
           />
 
           <div className="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5 text-[11px] text-slate-300 space-y-1">
-            <div className="font-bold text-cyan-300">PlayForge Online SDK tự động nhúng sẵn:</div>
+            <div className="font-bold text-cyan-300">PlayForge Online & Cloud Save SDK tự động nhúng sẵn:</div>
             <div className="font-mono text-[10px] text-slate-400">
-              • <code>window.PlayForge.submitScore(score)</code> — Lưu lên Bảng Xếp Hạng Online
+              • <code>window.PlayForge.saveProgress(data, label)</code> / <code>loadProgress()</code> — Lưu & tải quá trình chơi theo tài khoản Google
+              <br />• <code>window.PlayForge.submitScore(score)</code> — Lưu lên Bảng Xếp Hạng Online
               <br />• <code>window.PlayForge.reportLiveScore(score)</code> — Đồng bộ điểm Đua Phòng trực tiếp
               <br />• <code>window.PlayForge.sendEvent(data)</code> / <code>onEvent(cb)</code> — Gửi nhận dữ liệu Realtime trong phòng
             </div>

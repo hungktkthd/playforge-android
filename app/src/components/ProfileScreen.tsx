@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Award,
   CheckCircle2,
+  Cloud,
   Edit3,
+  History,
+  Info,
+  LogOut,
   Play,
   Server,
   Smartphone,
@@ -9,17 +14,32 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import type { CustomGame, PlayerProfile, ServerHealth } from '../types';
+import type {
+  AuthConfig,
+  CustomGame,
+  GameProgressEntry,
+  PlayerProfile,
+  ServerHealth,
+  UserProgressStore,
+} from '../types';
 import { AVATAR_OPTIONS, getServerUrl, setServerUrl } from '../lib/config';
 import { fetchHealth } from '../lib/api';
 
 interface ProfileScreenProps {
   profile: PlayerProfile;
+  isSignedIn: boolean;
+  authConfig: AuthConfig | null;
+  progress: UserProgressStore;
   connected: boolean;
   health: ServerHealth | null;
   customGames: CustomGame[];
+  onStartGoogleOAuth: () => void;
+  onQuickGoogleSignIn: (email: string, name?: string) => Promise<void>;
+  onSignOut: () => void;
   onUpdateProfile: (next: PlayerProfile) => void;
   onServerUrlChanged: (url: string) => void;
+  onResumeSavedGame: (entry: GameProgressEntry) => void;
+  onClearCheckpoint: (gameId: string) => void;
   onPlayGame: (game: CustomGame) => void;
   onEditGame: (game: CustomGame) => void;
   onDeleteGame: (id: string) => void;
@@ -28,11 +48,19 @@ interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
+  isSignedIn,
+  authConfig,
+  progress,
   connected,
   health,
   customGames,
+  onStartGoogleOAuth,
+  onQuickGoogleSignIn,
+  onSignOut,
   onUpdateProfile,
   onServerUrlChanged,
+  onResumeSavedGame,
+  onClearCheckpoint,
   onPlayGame,
   onEditGame,
   onDeleteGame,
@@ -43,14 +71,57 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [serverInput, setServerInput] = useState(getServerUrl());
   const [testing, setTesting] = useState(false);
 
+  // Quick Gmail sync form (shown when GOOGLE_CLIENT_ID is not yet configured on server)
+  const [showQuickForm, setShowQuickForm] = useState(false);
+  const [showOAuthGuide, setShowOAuthGuide] = useState(false);
+  const [gmailInput, setGmailInput] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    setNameInput(profile.name);
+    setAvatarInput(profile.avatar);
+  }, [profile.name, profile.avatar]);
+
   const myGames = customGames.filter((g) => g.authorId === profile.id);
+  const savedGames = Object.values(progress.games || {}).sort((a, b) =>
+    String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+  );
+  const xp = profile.xp || 0;
+  const level = profile.level || Math.floor(xp / 250) + 1;
+  const xpInLevel = xp % 250;
+  const xpPct = Math.min(100, Math.round((xpInLevel / 250) * 100));
 
   const saveProfileForm = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = nameInput.trim();
     if (!clean) return;
-    onUpdateProfile({ ...profile, name: clean.slice(0, 24), avatar: avatarInput });
+    onUpdateProfile({ ...profile, name: clean.slice(0, 28), avatar: avatarInput });
     onNotify('Đã lưu hồ sơ người chơi!');
+  };
+
+  const handleGoogleButtonClick = () => {
+    if (authConfig?.configured) {
+      onStartGoogleOAuth();
+    } else {
+      setShowQuickForm(true);
+    }
+  };
+
+  const handleQuickSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = gmailInput.trim();
+    if (!email) {
+      onNotify('Vui lòng nhập địa chỉ Gmail của bạn.');
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await onQuickGoogleSignIn(email, profile.name);
+      setGmailInput('');
+      setShowQuickForm(false);
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   const applyServer = async (targetUrl?: string) => {
@@ -73,29 +144,293 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   };
 
   return (
-    <div className="px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-5">
-      <h1 className="text-xl font-black text-white">Hồ Sơ & Cài Đặt Android</h1>
+    <div className="px-4 pt-3 pb-28 max-w-2xl mx-auto space-y-5">
+      <h1 className="text-xl font-black text-white">Tài Khoản Google & Lưu Tiến Trình</h1>
+
+      {/* Google Sign-In / Signed-In Cloud Account Card */}
+      <div className="glass-panel rounded-3xl p-4 border-cyan-500/35 space-y-4">
+        {isSignedIn ? (
+          <>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {profile.picture ? (
+                    <img
+                      src={profile.picture}
+                      alt={profile.name}
+                      className="w-12 h-12 rounded-2xl border-2 border-cyan-400/60 object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-violet-600/30 border border-cyan-400/50 flex items-center justify-center text-2xl shrink-0">
+                      {profile.avatar}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h2 className="text-sm font-black text-white truncate">{profile.name}</h2>
+                      <span className="px-2 py-0.5 rounded-full bg-violet-500/25 border border-violet-400/40 text-[10px] font-black text-violet-200 shrink-0">
+                        Lv.{level}
+                      </span>
+                    </div>
+                    <div className="text-xs text-cyan-300 truncate">{profile.email}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="px-2.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold flex items-center gap-1 shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+                </button>
+              </div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {profile.provider === 'google'
+                    ? 'Đã xác thực Google OAuth • Tự động lưu tiến trình'
+                    : 'Đồng bộ tài khoản Gmail • Tự động lưu tiến trình'}
+                </span>
+              </div>
+            </div>
+
+            {/* Level & XP Bar */}
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[11px] font-bold">
+                <span className="text-slate-300">Kinh nghiệm (XP)</span>
+                <span className="text-cyan-300">
+                  {xpInLevel} / 250 XP (Tổng {xp} XP)
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"
+                  style={{ width: `${xpPct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-2.5">
+                <div className="text-lg font-black text-white">{savedGames.length}</div>
+                <div className="text-[10px] text-slate-400 font-bold">Game đã lưu</div>
+              </div>
+              <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-2.5">
+                <div className="text-lg font-black text-cyan-400">{profile.totalPlays || 0}</div>
+                <div className="text-[10px] text-slate-400 font-bold">Lượt chơi</div>
+              </div>
+              <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-2.5">
+                <div className="text-lg font-black text-amber-400">{profile.totalWins || 0}</div>
+                <div className="text-[10px] text-slate-400 font-bold">Chiến thắng</div>
+              </div>
+            </div>
+
+            {/* Badges */}
+            {profile.badges && profile.badges.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                  <Award className="w-3.5 h-3.5 text-amber-400" /> Danh hiệu đã mở khóa
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.badges.map((b) => (
+                    <span
+                      key={b}
+                      className="px-2.5 py-1 rounded-full bg-slate-900 border border-amber-400/30 text-[11px] font-bold text-amber-200"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center shrink-0">
+                <Cloud className="w-6 h-6 text-cyan-400" />
+              </div>
+              <div>
+                <h2 className="text-sm font-black text-white">Đăng nhập bằng Google để lưu quá trình chơi</h2>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Tự động đồng bộ bàn cờ Caro đang đánh, tiến trình Quiz, vị trí Map, điểm kỷ lục, XP & danh hiệu giữa điện thoại Android và máy tính!
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGoogleButtonClick}
+              className="touch-btn w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-black text-sm flex items-center justify-center gap-2.5 shadow-lg active:scale-[0.98]"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z" />
+                <path fill="#FBBC05" d="M5.3 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.3C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5z" />
+              </svg>
+              Tiếp tục với Google
+            </button>
+
+            {/* Quick Gmail Sync when Google OAuth Client ID is not yet set on server */}
+            {showQuickForm && !authConfig?.configured && (
+              <div className="rounded-2xl bg-slate-950/90 border border-cyan-500/30 p-3.5 space-y-3">
+                <div className="text-xs text-cyan-200 font-bold">
+                  Server chưa gắn Google OAuth Client ID — Bạn có thể đồng bộ ngay bằng Gmail hoặc xem hướng dẫn gắn Google OAuth thật bên dưới:
+                </div>
+                <form onSubmit={handleQuickSubmit} className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={gmailInput}
+                    onChange={(e) => setGmailInput(e.target.value)}
+                    placeholder="Nhập Gmail của bạn (vd: ten@gmail.com)"
+                    className="min-w-0 flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white outline-none focus:border-cyan-400"
+                  />
+                  <button
+                    type="submit"
+                    disabled={signingIn}
+                    className="px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs shrink-0"
+                  >
+                    {signingIn ? '...' : 'Đồng bộ ngay'}
+                  </button>
+                </form>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOAuthGuide((v) => !v)}
+                  className="text-[11px] font-bold text-violet-300 flex items-center gap-1 hover:underline"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                  {showOAuthGuide ? 'Ẩn hướng dẫn Google OAuth thật' : 'Hướng dẫn bật Google OAuth 2.0 chính thức (2 phút)'}
+                </button>
+
+                {showOAuthGuide && (
+                  <div className="text-[11px] text-slate-300 bg-slate-900/90 rounded-xl p-3 space-y-1.5 leading-relaxed border border-slate-800">
+                    <div>1. Mở Google Cloud Console → <b>APIs & Services → Credentials → Create OAuth Client ID (Web)</b>.</div>
+                    <div>
+                      2. Thêm Authorized Redirect URI:{' '}
+                      <code className="text-cyan-300 break-all">
+                        {authConfig?.redirectUri || `${getServerUrl()}/api/auth/google/callback`}
+                      </code>
+                    </div>
+                    <div>
+                      3. Dán <code className="text-cyan-300">GOOGLE_CLIENT_ID</code> và{' '}
+                      <code className="text-cyan-300">GOOGLE_CLIENT_SECRET</code> vào file{' '}
+                      <code className="text-emerald-300">server/.env</code> rồi khởi động lại server!
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Saved Progress & Resume Checkpoints */}
+      <div className="glass-panel rounded-3xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <History className="w-4 h-4 text-emerald-400" /> Quá Trình Chơi Đã Lưu ({savedGames.length})
+          </h2>
+          <span className="text-[10px] font-bold text-slate-400">
+            {isSignedIn ? '☁️ Đã đồng bộ Cloud' : '📱 Lưu trên máy'}
+          </span>
+        </div>
+
+        {savedGames.length === 0 ? (
+          <p className="text-xs text-slate-400">
+            Chưa có tiến trình nào được lưu. Khi bạn đánh Cờ Caro, chơi Rắn, trả lời Đố Vui hoặc đi Map tự tạo, tiến trình sẽ tự động lưu lại tại đây!
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {savedGames.map((entry) => (
+              <div
+                key={entry.gameId}
+                className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-900/90 border border-slate-800"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span className="text-2xl shrink-0">{entry.gameIcon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-white truncate flex items-center gap-1.5">
+                      <span className="truncate">{entry.gameTitle}</span>
+                      {entry.completed && (
+                        <span className="text-[10px] text-emerald-400 font-bold shrink-0">✅ Đã thắng</span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-cyan-300 truncate">
+                      {entry.checkpoint
+                        ? `💾 ${entry.checkpointLabel || 'Có ván chơi dở'}`
+                        : `🏆 Kỷ lục: ${entry.bestScore} đ • ${entry.playCount || 1} lượt`}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onResumeSavedGame(entry)}
+                    className="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black flex items-center gap-1"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    {entry.checkpoint ? 'Tiếp tục' : 'Chơi'}
+                  </button>
+                  {entry.checkpoint && (
+                    <button
+                      type="button"
+                      onClick={() => onClearCheckpoint(entry.gameId)}
+                      title="Xóa bản lưu dở"
+                      className="p-1.5 rounded-xl bg-rose-500/15 text-rose-300"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Recent History */}
+        {progress.history && progress.history.length > 0 && (
+          <div className="pt-2 border-t border-slate-800/80 space-y-2">
+            <div className="text-[11px] font-bold text-slate-400">Lịch sử chơi gần đây</div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              {progress.history.slice(0, 10).map((h) => (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-xl bg-slate-950/70"
+                >
+                  <span className="truncate text-slate-200 font-semibold">
+                    {h.gameIcon} {h.gameTitle} • <span className="text-slate-400">{h.result}</span>
+                  </span>
+                  <span className="font-black text-cyan-400 shrink-0 ml-2">{h.score} đ</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Profile Editor */}
       <form onSubmit={saveProfileForm} className="glass-panel rounded-3xl p-4 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-violet-600/30 border border-cyan-400/40 flex items-center justify-center text-3xl">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-violet-600/30 border border-cyan-400/40 flex items-center justify-center text-2xl">
             {avatarInput}
           </div>
           <div className="flex-1">
-            <label className="text-[11px] font-bold text-slate-400">Tên hiển thị Online</label>
+            <label className="text-[11px] font-bold text-slate-400">Tên hiển thị trong phòng</label>
             <input
               type="text"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              maxLength={24}
+              maxLength={28}
               className="w-full mt-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white outline-none focus:border-cyan-500"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <div className="text-[11px] font-bold text-slate-400">Chọn Avatar</div>
+          <div className="text-[11px] font-bold text-slate-400">Chọn Biểu tượng Avatar</div>
           <div className="grid grid-cols-6 gap-2">
             {AVATAR_OPTIONS.map((emo) => (
               <button
@@ -118,7 +453,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           type="submit"
           className="w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5"
         >
-          <CheckCircle2 className="w-4 h-4" /> Lưu thay đổi hồ sơ
+          <CheckCircle2 className="w-4 h-4" /> Lưu hồ sơ hiển thị
         </button>
       </form>
 
@@ -188,9 +523,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </h2>
           <span
             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${
-              connected
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-rose-500/20 text-rose-300'
+              connected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
             }`}
           >
             {connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
@@ -199,7 +532,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         <p className="text-xs text-slate-400 leading-relaxed">
-          Khi cài file APK lên điện thoại Android thật, nhập địa chỉ IP LAN máy tính (cùng Wi-Fi) hoặc link Server Cloud để chơi Online Realtime.
+          Khi cài file APK lên điện thoại Android thật, nhập địa chỉ IP LAN máy tính (cùng Wi-Fi) hoặc link Server Cloud để đồng bộ Google & chơi Online Realtime.
         </p>
 
         <div className="flex gap-2">
@@ -208,7 +541,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             value={serverInput}
             onChange={(e) => setServerInput(e.target.value)}
             placeholder="http://192.168.1.10:4000"
-            className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300 outline-none focus:border-cyan-500"
+            className="min-w-0 flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300 outline-none focus:border-cyan-500"
           />
           <button
             type="button"
@@ -241,7 +574,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <div className="rounded-2xl bg-slate-950/75 border border-slate-800 p-3 flex items-start gap-2.5">
           <Smartphone className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-[11px] text-slate-300 leading-relaxed">
-            <b>Xuất file APK Android:</b> Dự án đã tích hợp sẵn Capacitor Android tại thư mục <code className="text-cyan-300">app/android</code>. Chỉ cần mở bằng Android Studio và chọn <b>Build → Build APK(s)</b>.
+            <b>Google Sign-In trên APK Android:</b> Đã cấu hình Deep Link{' '}
+            <code className="text-cyan-300">com.playforge.arcade://auth/callback</code> và mở Chrome Custom Tab tự động quay lại app sau khi đăng nhập.
           </div>
         </div>
       </div>
