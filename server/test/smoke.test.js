@@ -79,7 +79,7 @@ test('GET /api/health returns ok and metadata', async () => {
   assert.equal(statsRes.status, 200);
   const stats = await statsRes.json();
   assert.equal(stats.ok, true);
-  assert.ok(stats.customGamesCount >= 8);
+  assert.ok(stats.customGamesCount >= 10);
   assert.ok(stats.leaderboardCount >= 30);
 });
 
@@ -273,18 +273,30 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const sudoku = await sudokuRes.json();
   assert.ok(sudoku.entries.length >= 1, 'sudoku3d leaderboard should be seeded');
   assert.equal(sudoku.entries[0].gameId, 'sudoku3d');
+
+  const floodRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=flood3d`);
+  const flood = await floodRes.json();
+  assert.ok(flood.entries.length >= 1, 'flood3d leaderboard should be seeded');
+  assert.equal(flood.entries[0].gameId, 'flood3d');
+
+  const orbitRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=orbit3d`);
+  const orbit = await orbitRes.json();
+  assert.ok(orbit.entries.length >= 1, 'orbit3d leaderboard should be seeded');
+  assert.equal(orbit.entries[0].gameId, 'orbit3d');
 });
 
-test('Quiz bank has >= 50 questions and custom games seed >= 8 items', async () => {
+test('Quiz bank has >= 50 questions and custom games seed >= 10 items', async () => {
   assert.ok(QUIZ_BANK.length >= 50, `Expected >= 50 quiz questions, got ${QUIZ_BANK.length}`);
   const res = await fetch(`${BASE_URL}/api/games`);
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.ok(data.games.length >= 8, `Expected >= 8 seeded custom games, got ${data.games.length}`);
+  assert.ok(data.games.length >= 10, `Expected >= 10 seeded custom games, got ${data.games.length}`);
   assert.ok(data.games.some((g) => g.id === 'custom-forest-maze'));
   assert.ok(data.games.some((g) => g.id === 'custom-star-catcher'));
   assert.ok(data.games.some((g) => g.id === 'custom-cyber-citadel'));
   assert.ok(data.games.some((g) => g.id === 'custom-neon-dodger'));
+  assert.ok(data.games.some((g) => g.id === 'custom-volcano-fortress'));
+  assert.ok(data.games.some((g) => g.id === 'custom-speed-math'));
 });
 
 test('Custom games CRUD lifecycle works', async () => {
@@ -856,6 +868,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(sudokuProg.status, 200);
   const sudokuData = await sudokuProg.json();
   assert.ok(sudokuData.user.badges.includes('🔢 Bậc Thầy Sudoku 3D'));
+
+  const floodProg = await fetch(`${BASE_URL}/api/progress/flood3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Lấp Màu Lũy Tiến 3D',
+      gameIcon: '🌈',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(floodProg.status, 200);
+  const floodData = await floodProg.json();
+  assert.ok(floodData.user.badges.includes('🌈 Bậc Thầy Lấp Màu 3D'));
+
+  const orbitProg = await fetch(`${BASE_URL}/api/progress/orbit3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Vòng Quỹ Đạo Neon 3D',
+      gameIcon: '🪐',
+      score: 310,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(orbitProg.status, 200);
+  const orbitData = await orbitProg.json();
+  assert.ok(orbitData.user.badges.includes('🪐 Vệ Tinh Quỹ Đạo 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

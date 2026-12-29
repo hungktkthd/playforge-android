@@ -433,7 +433,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Tìm nhanh trong ${BUILTIN_GAMES.length} game 3D & ${customGames.length} game tự tạo...`}
+          placeholder={`Tìm nhanh trong ${BUILTIN_GAMES.length} game 3D & ${
+            customGames.length === 0 && !connected && !showOffline ? '...' : customGames.length
+          } game tự tạo...`}
           className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 focus:border-cyan-500/60 outline-none text-sm text-white placeholder:text-slate-500"
         />
         {query.trim() && (

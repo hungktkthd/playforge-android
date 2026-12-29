@@ -228,6 +228,12 @@ const Dart3DGame = lazy(() =>
 const Sudoku3DGame = lazy(() =>
   import('./games/Sudoku3DGame').then((m) => ({ default: m.Sudoku3DGame }))
 );
+const HexColor3DGame = lazy(() =>
+  import('./games/HexColor3DGame').then((m) => ({ default: m.HexColor3DGame }))
+);
+const Orbit3DGame = lazy(() =>
+  import('./games/Orbit3DGame').then((m) => ({ default: m.Orbit3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -302,6 +308,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'pipes3d',
   'dart3d',
   'sudoku3d',
+  'flood3d',
+  'orbit3d',
 ]);
 
 export default function App() {
@@ -1156,7 +1164,7 @@ export default function App() {
                       setTab(key);
                       if (typeof window !== 'undefined') window.scrollTo(0, 0);
                     }}
-                    className={`relative px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
+                    className={`relative px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                       active
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                         : 'text-slate-300 border border-transparent hover:bg-slate-800/70 hover:text-white'
@@ -2158,6 +2166,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('sudoku3d', 'Sudoku Mini 6×6 3D', sc, '🔢')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'flood3d' && (
+                <HexColor3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.flood3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('flood3d', {
+                      gameTitle: 'Lấp Màu Lũy Tiến 3D',
+                      gameIcon: '🌈',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('flood3d', 'Lấp Màu Lũy Tiến 3D', sc, '🌈')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'orbit3d' && (
+                <Orbit3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.orbit3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('orbit3d', {
+                      gameTitle: 'Vòng Quỹ Đạo Neon 3D',
+                      gameIcon: '🪐',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('orbit3d', 'Vòng Quỹ Đạo Neon 3D', sc, '🪐')}
                 />
               )}
               {activePlay.kind === 'custom' && (

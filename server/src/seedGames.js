@@ -787,5 +787,113 @@ b.onclick = () => { score = 0; tick = 0; lasers = []; active = true; sEl.textCon
 </script>
 </body>
 </html>`
+  },
+  {
+    id: 'custom-volcano-fortress',
+    title: 'Pháo Đài Dung Nham 3D',
+    description: 'Bản đồ 3D dung nham rực lửa với 8 xu vàng & 2 robot tuần tra — tìm đường tới cổng thoát hiểm!',
+    category: 'platformer',
+    type: 'map',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '🌋',
+    accent: '#F43F5E',
+    plays: 78,
+    likes: 26,
+    createdAt: '2026-12-29T10:00:00.000Z',
+    mapData: {
+      cols: 15,
+      rows: 11,
+      theme: 'lava',
+      mode: 'topdown',
+      grid: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 2, 0, 0, 4, 0, 0, 5, 0, 4, 0, 0, 0, 4, 1],
+        [1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1],
+        [1, 0, 4, 0, 0, 6, 0, 5, 0, 0, 4, 0, 1, 0, 1],
+        [1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        [1, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 6, 5, 0, 1],
+        [1, 0, 5, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 4, 1],
+        [1, 0, 0, 0, 0, 4, 0, 5, 0, 1, 1, 0, 1, 0, 1],
+        [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 3, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      ]
+    }
+  },
+  {
+    id: 'custom-speed-math',
+    title: 'Toán Tốc Độ 30 Giây',
+    description: 'Thử thách tính nhẩm nhanh 30 giây! Cộng/trừ/nhân siêu tốc ghi điểm Online lên bảng xếp hạng!',
+    category: 'arcade',
+    type: 'code',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '⚡',
+    accent: '#FACC15',
+    plays: 69,
+    likes: 21,
+    createdAt: '2026-12-29T10:15:00.000Z',
+    code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #070B16; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 18px; }
+  #hud { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; }
+  #q { font-size: 38px; font-weight: 900; color: #FACC15; text-shadow: 0 0 18px rgba(250,204,21,.45); }
+  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 320px; }
+  button.opt { padding: 18px; font-size: 22px; font-weight: 900; border-radius: 16px; border: 2px solid #38bdf8; background: #0f172a; color: #fff; cursor: pointer; }
+  button.opt:active { transform: scale(.94); background: #0284c7; }
+  #start { padding: 14px 32px; border: none; border-radius: 14px; font-size: 16px; font-weight: 900; background: linear-gradient(135deg,#FACC15,#00F0FF); color: #090B14; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="hud"><span>⚡ <b id="s">0</b> đ</span><span>⏱ <b id="t">30</b>s</span></div>
+<div id="q">TOÁN TỐC ĐỘ</div>
+<div id="opts"></div>
+<button id="start">BẮT ĐẦU 30 GIÂY</button>
+<script>
+const sEl = document.getElementById('s'), tEl = document.getElementById('t'), qEl = document.getElementById('q'), optsEl = document.getElementById('opts'), stBtn = document.getElementById('start');
+let score = 0, timeLeft = 30, timer = null, ans = 0;
+function nextQ() {
+  const op = ['+','-','×'][Math.floor(Math.random()*3)];
+  let a = 2 + Math.floor(Math.random()*12), b = 2 + Math.floor(Math.random()*10);
+  if (op === '+') ans = a + b;
+  else if (op === '-') { if (a < b) [a,b] = [b,a]; ans = a - b; }
+  else { a = 2 + Math.floor(Math.random()*8); b = 2 + Math.floor(Math.random()*8); ans = a * b; }
+  qEl.textContent = a + ' ' + op + ' ' + b + ' = ?';
+  const set = new Set([ans]);
+  while (set.size < 4) set.add(Math.max(0, ans + Math.floor(Math.random()*9) - 4));
+  optsEl.innerHTML = '';
+  [...set].sort(() => Math.random()-0.5).forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'opt'; btn.textContent = v;
+    btn.onclick = () => {
+      if (v === ans) { score += 50; sEl.textContent = score; window.PlayForge?.reportLiveScore(score); }
+      nextQ();
+    };
+    optsEl.appendChild(btn);
+  });
+}
+stBtn.onclick = () => {
+  score = 0; timeLeft = 30; sEl.textContent = 0; tEl.textContent = 30; stBtn.style.display = 'none';
+  if (timer) clearInterval(timer);
+  nextQ();
+  timer = setInterval(() => {
+    timeLeft--; tEl.textContent = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(timer); optsEl.innerHTML = '';
+      qEl.textContent = 'ĐẠT ' + score + ' Đ!';
+      window.PlayForge?.submitScore(score);
+      stBtn.textContent = 'CHƠI LẠI'; stBtn.style.display = 'inline-block';
+    }
+  }, 1000);
+};
+</script>
+</body>
+</html>`
   }
 ];

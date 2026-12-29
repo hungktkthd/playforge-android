@@ -67,6 +67,8 @@ const Knife3DGame = lazy(() => import('../games/Knife3DGame').then((m) => ({ def
 const Pipes3DGame = lazy(() => import('../games/Pipes3DGame').then((m) => ({ default: m.Pipes3DGame })));
 const Dart3DGame = lazy(() => import('../games/Dart3DGame').then((m) => ({ default: m.Dart3DGame })));
 const Sudoku3DGame = lazy(() => import('../games/Sudoku3DGame').then((m) => ({ default: m.Sudoku3DGame })));
+const HexColor3DGame = lazy(() => import('../games/HexColor3DGame').then((m) => ({ default: m.HexColor3DGame })));
+const Orbit3DGame = lazy(() => import('../games/Orbit3DGame').then((m) => ({ default: m.Orbit3DGame })));
 const CustomGameRunner = lazy(() => import('../games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner })));
 
 interface RoomsScreenProps {
@@ -375,6 +377,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'pipes3d',
                 'dart3d',
                 'sudoku3d',
+                'flood3d',
+                'orbit3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -757,6 +761,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('sudoku3d', 'Sudoku Mini 6×6 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'flood3d' && (
+                      <HexColor3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('flood3d', 'Lấp Màu Lũy Tiến 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'orbit3d' && (
+                      <Orbit3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('orbit3d', 'Vòng Quỹ Đạo Neon 3D', sc)}
                       />
                     )}
                     {customTarget && (

@@ -113,7 +113,9 @@ export interface BuiltinGame {
     | 'knife3d'
     | 'pipes3d'
     | 'dart3d'
-    | 'sudoku3d';
+    | 'sudoku3d'
+    | 'flood3d'
+    | 'orbit3d';
   title: string;
   subtitle: string;
   description: string;

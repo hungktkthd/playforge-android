@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **56 trò chơi khả dụng** (**48 game 3D WebGL** + **8 game tự tạo mẫu**), **52 huy hiệu**, **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **60 trò chơi khả dụng** (**50 game 3D WebGL** + **10 game tự tạo mẫu**), **54 huy hiệu**, **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 48 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 50 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -33,6 +33,7 @@
 17. **🚁 Trực Thăng Hầm Neon 3D** — Giữ bay qua cột laser đỏ, gom Nhiên Liệu & Khiên xanh
 18. **☄️ Né Mưa Thiên Thạch 3D** — Lướt tàu năng lượng né vòng đỏ, gom Sao vàng & Khiên xanh
 19. **🗡️ Phi Dao Neon 3D** — Phóng dao xanh vào lõi xoay 3D, né dao đỏ & chém cầu vàng +40đ
+20. **🪐 Vòng Quỹ Đạo Neon 3D** — Đổi vòng quỹ đạo né mìn đỏ, gom Sao vàng +40đ & Khiên xanh
 
 ### 🧠 Trí tuệ & Chiến thuật
 16. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
@@ -54,6 +55,7 @@
 32. **🗼 Tháp Hà Nội Neon 3D** — 3 trụ phát sáng từ 3→6 đĩa, Gợi ý tối ưu & Hoàn tác
 33. **🔧 Xoay Ống Năng Lượng 3D** — Xoay ống 90° nối nguồn điện phát sáng, Gợi ý & Hoàn tác
 34. **🔢 Sudoku Mini 6×6 3D** — Điền số 1–6 sắc nét trên khối 3D, báo trùng, Gợi ý & Hoàn tác
+35. **🌈 Lấp Màu Lũy Tiến 3D** — Flood-It 3D 5 màu, vùng nổi phát sáng, Gợi ý tối ưu & Hoàn tác
 
 ### ⚽ Thể thao & Độ chính xác
 29. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
@@ -76,13 +78,13 @@
 - **PlayForge Game Studio 3D**:
   - Vẽ **Map 3D kéo-thả 15×11** (hỗ trợ cảm ứng Android, **Hoàn tác / Làm lại**, **🎲 Mê cung ngẫu nhiên**, 3 mẫu nhanh, thống kê xu/robot).
   - **Code HTML5 / Three.js SDK** kèm 4 mẫu sẵn (`Né Thiên Thạch`, `Sạc Lõi Năng Lượng`, `Vũ Trụ Khối 3D`, `Bắn Bong Bóng Neon`).
-  - **8 game cộng đồng dựng sẵn** (`Cyber Flap Neon`, `Neon Brick Breaker`, `Đảo Dung Nham`, `Tap Blitz 20 Giây`, `Mê Cung Rừng Đêm 3D`, `Hứng Sao Neon`, `Thành Trì Cyber 3D`, `Né Laser Siêu Tốc`).
+  - **10 game cộng đồng dựng sẵn** (`Cyber Flap Neon`, `Neon Brick Breaker`, `Đảo Dung Nham`, `Tap Blitz 20 Giây`, `Mê Cung Rừng Đêm 3D`, `Hứng Sao Neon`, `Thành Trì Cyber 3D`, `Né Laser Siêu Tốc`, `Pháo Đài Dung Nham 3D`, `Toán Tốc Độ 30 Giây`).
   - **Nhúng Link Web Game** (Vercel, GitHub Pages, itch.io...).
 - **Phòng Online & Cộng đồng**:
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (52 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (54 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.
