@@ -180,6 +180,12 @@ const Archery3DGame = lazy(() =>
 const SortTube3DGame = lazy(() =>
   import('./games/SortTube3DGame').then((m) => ({ default: m.SortTube3DGame }))
 );
+const Defense3DGame = lazy(() =>
+  import('./games/Defense3DGame').then((m) => ({ default: m.Defense3DGame }))
+);
+const Reversi3DGame = lazy(() =>
+  import('./games/Reversi3DGame').then((m) => ({ default: m.Reversi3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -238,6 +244,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'runner3d',
   'archery3d',
   'sort3d',
+  'defense3d',
+  'reversi3d',
 ]);
 
 export default function App() {
@@ -413,6 +421,19 @@ export default function App() {
     return () => {
       document.body.style.overflow = prev;
     };
+  }, [activePlay]);
+
+  // Desktop convenience: Escape closes the active solo game modal cleanly
+  useEffect(() => {
+    if (!activePlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sfx.click();
+        setActivePlay(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [activePlay]);
 
   const completeAuthWithToken = useCallback(
@@ -1127,7 +1148,10 @@ export default function App() {
         </header>
       )}
 
-      <main className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top md:pt-2'}`}>
+      <main
+        aria-hidden={Boolean(activePlay)}
+        className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top md:pt-2'}`}
+      >
         {tab === 'hub' && (
           <HubScreen
             profile={profile}
@@ -1822,6 +1846,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('sort3d', 'Phân Loại Nước Neon 3D', sc, '🧪')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'defense3d' && (
+                <Defense3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.defense3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('defense3d', {
+                      gameTitle: 'Phòng Không Laser 3D',
+                      gameIcon: '✈️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('defense3d', 'Phòng Không Laser 3D', sc, '✈️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'reversi3d' && (
+                <Reversi3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.reversi3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('reversi3d', {
+                      gameTitle: 'Cờ Lật Neon 3D',
+                      gameIcon: '⚫',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('reversi3d', 'Cờ Lật Neon 3D', sc, '⚫')}
                 />
               )}
               {activePlay.kind === 'custom' && (

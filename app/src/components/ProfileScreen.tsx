@@ -186,6 +186,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '🏃 Thần Tốc Runner 3D', hint: 'Runner 3D ≥ 250 đ', unlocked: badgeSet.has('🏃 Thần Tốc Runner 3D') || (gm.runner3d?.bestScore || 0) >= 250 },
     { label: '🏹 Thần Tiễn Bắn Cung 3D', hint: 'Bắn Cung 3D ≥ 350 đ', unlocked: badgeSet.has('🏹 Thần Tiễn Bắn Cung 3D') || (gm.archery3d?.bestScore || 0) >= 350 },
     { label: '🧪 Bậc Thầy Phân Loại 3D', hint: 'Phân Loại 3D ≥ 250 đ', unlocked: badgeSet.has('🧪 Bậc Thầy Phân Loại 3D') || (gm.sort3d?.bestScore || 0) >= 250 },
+    { label: '✈️ Lá Chắn Bầu Trời 3D', hint: 'Phòng Không 3D ≥ 300 đ', unlocked: badgeSet.has('✈️ Lá Chắn Bầu Trời 3D') || (gm.defense3d?.bestScore || 0) >= 300 },
+    { label: '⚫ Kỳ Thủ Cờ Lật 3D', hint: 'Cờ Lật 3D ≥ 300 đ', unlocked: badgeSet.has('⚫ Kỳ Thủ Cờ Lật 3D') || (gm.reversi3d?.bestScore || 0) >= 300 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;
@@ -937,6 +939,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <code className="text-cyan-300">com.playforge.arcade://auth/callback</code> và mở Chrome Custom Tab tự động quay lại app sau khi đăng nhập.
           </div>
         </div>
+
+        <a
+          href="https://github.com/hungktkthd/playforge-android/releases/download/latest/PlayForge-Android.apk"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="touch-btn btn-3d w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg"
+        >
+          <Download className="w-4 h-4" /> 📲 Tải file APK Android mới nhất
+        </a>
       </div>
     </div>
   );

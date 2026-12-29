@@ -49,6 +49,8 @@ import { Pool3DGame } from '../games/Pool3DGame';
 import { Runner3DGame } from '../games/Runner3DGame';
 import { Archery3DGame } from '../games/Archery3DGame';
 import { SortTube3DGame } from '../games/SortTube3DGame';
+import { Defense3DGame } from '../games/Defense3DGame';
+import { Reversi3DGame } from '../games/Reversi3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -333,6 +335,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'runner3d',
                 'archery3d',
                 'sort3d',
+                'defense3d',
+                'reversi3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -587,6 +591,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('sort3d', 'Phân Loại Nước Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'defense3d' && (
+                      <Defense3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('defense3d', 'Phòng Không Laser 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'reversi3d' && (
+                      <Reversi3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('reversi3d', 'Cờ Lật Neon 3D', sc)}
                       />
                     )}
                     {customTarget && (

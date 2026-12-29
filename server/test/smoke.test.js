@@ -193,6 +193,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const sort = await sortRes.json();
   assert.ok(sort.entries.length >= 1, 'sort3d leaderboard should be seeded');
   assert.equal(sort.entries[0].gameId, 'sort3d');
+
+  const defenseRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=defense3d`);
+  const defense = await defenseRes.json();
+  assert.ok(defense.entries.length >= 1, 'defense3d leaderboard should be seeded');
+  assert.equal(defense.entries[0].gameId, 'defense3d');
+
+  const reversiRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=reversi3d`);
+  const reversi = await reversiRes.json();
+  assert.ok(reversi.entries.length >= 1, 'reversi3d leaderboard should be seeded');
+  assert.equal(reversi.entries[0].gameId, 'reversi3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -534,6 +544,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(sortProg.status, 200);
   const sortData = await sortProg.json();
   assert.ok(sortData.user.badges.includes('🧪 Bậc Thầy Phân Loại 3D'));
+
+  const defenseProg = await fetch(`${BASE_URL}/api/progress/defense3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Phòng Không Laser 3D',
+      gameIcon: '✈️',
+      score: 340,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(defenseProg.status, 200);
+  const defenseData = await defenseProg.json();
+  assert.ok(defenseData.user.badges.includes('✈️ Lá Chắn Bầu Trời 3D'));
+
+  const reversiProg = await fetch(`${BASE_URL}/api/progress/reversi3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Cờ Lật Neon 3D',
+      gameIcon: '⚫',
+      score: 340,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(reversiProg.status, 200);
+  const reversiData = await reversiProg.json();
+  assert.ok(reversiData.user.badges.includes('⚫ Kỳ Thủ Cờ Lật 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

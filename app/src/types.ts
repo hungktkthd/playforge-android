@@ -97,7 +97,9 @@ export interface BuiltinGame {
     | 'pool3d'
     | 'runner3d'
     | 'archery3d'
-    | 'sort3d';
+    | 'sort3d'
+    | 'defense3d'
+    | 'reversi3d';
   title: string;
   subtitle: string;
   description: string;
