@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { get3DPixelRatio } from '../lib/theme';
 
 export const Hero3DCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -17,7 +18,7 @@ export const Hero3DCanvas: React.FC = () => {
 
     const width = container.clientWidth || 380;
     const height = container.clientHeight || 220;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);

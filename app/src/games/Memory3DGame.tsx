@@ -4,6 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
+import { get3DPixelRatio } from '../lib/theme';
 
 interface Memory3DGameProps {
   profile: PlayerProfile;
@@ -195,10 +196,9 @@ export const Memory3DGame: React.FC<Memory3DGameProps> = ({
 
     const w = container.clientWidth || 380;
     const h = container.clientHeight || 520;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(0x060b18, 1);
-    renderer.domElement.style.backgroundColor = '#060B18';
+    renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 

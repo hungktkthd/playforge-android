@@ -40,6 +40,7 @@ interface HubScreenProps {
   onlineUsers: number;
   roomCount: number;
   connected: boolean;
+  showOffline?: boolean;
   showHero3D: boolean;
   sfxMuted: boolean;
   onToggleSfx: () => void;
@@ -73,6 +74,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onlineUsers,
   roomCount,
   connected,
+  showOffline,
   showHero3D,
   sfxMuted,
   onToggleSfx,
@@ -217,11 +219,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-cyan-500/30 text-[10px] font-bold backdrop-blur-md">
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
-                connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
+                connected
+                  ? 'bg-emerald-400 animate-pulse'
+                  : showOffline
+                  ? 'bg-rose-400'
+                  : 'bg-amber-400 animate-pulse'
               }`}
             />
-            <span className={connected ? 'text-emerald-300' : 'text-rose-300'}>
-              {connected ? `${onlineUsers} Online • ${roomCount} Phòng` : 'Đang kết nối...'}
+            <span className={connected ? 'text-emerald-300' : showOffline ? 'text-rose-300' : 'text-amber-300'}>
+              {connected
+                ? `${onlineUsers} Online • ${roomCount} Phòng`
+                : showOffline
+                ? 'Ngoại tuyến'
+                : 'Đang đồng bộ...'}
             </span>
           </div>
           <span className="text-[10px] font-black text-cyan-200 px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center gap-1 backdrop-blur-md">

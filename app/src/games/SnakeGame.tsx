@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { get3DPixelRatio } from '../lib/theme';
 import {
   ArrowDown,
   ArrowLeft,
@@ -241,9 +242,9 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
 
     const w = container.clientWidth || 360;
     const h = container.clientHeight || 360;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(0x060b16, 1);
+    renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

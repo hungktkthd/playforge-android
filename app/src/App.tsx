@@ -17,6 +17,7 @@ import { Capacitor } from '@capacitor/core';
 import type {
   AuthConfig,
   BuiltinGame,
+  ChatMessage,
   CustomGame,
   GameProgressEntry,
   PlayerProfile,
@@ -113,6 +114,12 @@ const Tetris3DGame = lazy(() =>
 const Penalty3DGame = lazy(() =>
   import('./games/Penalty3DGame').then((m) => ({ default: m.Penalty3DGame }))
 );
+const Bowling3DGame = lazy(() =>
+  import('./games/Bowling3DGame').then((m) => ({ default: m.Bowling3DGame }))
+);
+const Whack3DGame = lazy(() =>
+  import('./games/Whack3DGame').then((m) => ({ default: m.Whack3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -149,6 +156,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'memory3d',
   'tetris3d',
   'penalty3d',
+  'bowling3d',
+  'whack3d',
 ]);
 
 export default function App() {
@@ -164,6 +173,7 @@ export default function App() {
   const [showOfflineBanner, setShowOfflineBanner] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState(1);
   const [publicRooms, setPublicRooms] = useState<RoomSummary[]>([]);
+  const [lobbyMessages, setLobbyMessages] = useState<ChatMessage[]>([]);
   const [activeRoom, setActiveRoom] = useState<RoomFull | null>(null);
   const [customGames, setCustomGames] = useState<CustomGame[]>([]);
   const [health, setHealth] = useState<ServerHealth | null>(null);
@@ -458,6 +468,13 @@ export default function App() {
       setOnlineUsers(data.onlineUsers || 1);
       setPublicRooms(data.rooms || []);
     };
+    const onLobbyHistory = (msgs: ChatMessage[]) => {
+      if (Array.isArray(msgs)) setLobbyMessages(msgs);
+    };
+    const onLobbyChatMsg = (msg: ChatMessage) => {
+      if (!msg?.id) return;
+      setLobbyMessages((prev) => [...prev.slice(-39), msg]);
+    };
     const onRoomUpdate = (room: RoomFull) => setActiveRoom(room);
     const onCatalog = () => {
       fetchCustomGames()
@@ -469,6 +486,8 @@ export default function App() {
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('lobby:update', onLobby);
+    socket.on('lobby:chat_history', onLobbyHistory);
+    socket.on('lobby:chat_msg', onLobbyChatMsg);
     socket.on('room:update', onRoomUpdate);
     socket.on('catalog:updated', onCatalog);
     socket.on('leaderboard:updated', onLeaderboard);
@@ -479,6 +498,8 @@ export default function App() {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('lobby:update', onLobby);
+      socket.off('lobby:chat_history', onLobbyHistory);
+      socket.off('lobby:chat_msg', onLobbyChatMsg);
       socket.off('room:update', onRoomUpdate);
       socket.off('catalog:updated', onCatalog);
       socket.off('leaderboard:updated', onLeaderboard);
@@ -689,6 +710,47 @@ export default function App() {
   const handleLeaveRoom = () => {
     socket.emit('room:leave');
     setActiveRoom(null);
+    setActivePlay(null);
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  };
+
+  const handleSendLobbyChat = (text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    socket.emit('lobby:chat', {
+      text: clean,
+      senderName: profile.name,
+      avatar: profile.avatar,
+    });
+  };
+
+  const handleQuickMatch = (game: { id: string; title: string; icon: string }) => {
+    triggerHaptic('light');
+    sfx.click();
+    socket.emit(
+      'room:quick_match',
+      {
+        gameId: game.id,
+        gameTitle: game.title,
+        gameIcon: game.icon,
+        playerName: profile.name,
+        avatar: profile.avatar,
+      },
+      (res: { ok: boolean; matched?: boolean; room?: RoomFull; error?: string }) => {
+        if (res?.ok && res.room) {
+          setActiveRoom(res.room);
+          setActivePlay(null);
+          setTab('rooms');
+          notify(
+            res.matched
+              ? `⚡ Đã ghép vào phòng ${res.room.code} (${game.title})!`
+              : `⚡ Đã mở phòng ghép nhanh ${res.room.code} (${game.title})!`
+          );
+        } else {
+          notify(res?.error || 'Không thể ghép trận lúc này.');
+        }
+      }
+    );
   };
 
   const handleOpenBuiltinSolo = (game: BuiltinGame) => {
@@ -809,6 +871,7 @@ export default function App() {
             onlineUsers={onlineUsers}
             roomCount={publicRooms.length}
             connected={connected}
+            showOffline={showOfflineBanner}
             showHero3D={!activePlay && !activeRoom}
             sfxMuted={sfxMuted}
             onToggleSfx={handleToggleSfx}
@@ -835,9 +898,12 @@ export default function App() {
               socket={socket}
               connected={connected}
               publicRooms={publicRooms}
+              lobbyMessages={lobbyMessages}
               activeRoom={activeRoom}
               customGames={customGames}
               onCreateRoom={handleCreateRoom}
+              onQuickMatch={handleQuickMatch}
+              onSendLobbyChat={handleSendLobbyChat}
               onJoinRoom={handleJoinRoom}
               onLeaveRoom={handleLeaveRoom}
               onSubmitScore={(gid, gname, sc) => handleSubmitScore(gid, gname, sc)}
@@ -894,6 +960,7 @@ export default function App() {
           <div className="safe-top px-2.5 py-2 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-1.5">
             <button
               type="button"
+              aria-label="Quay lại"
               onClick={() => {
                 sfx.click();
                 setActivePlay(null);
@@ -1115,6 +1182,38 @@ export default function App() {
                   onSubmitScore={(sc) => handleSubmitScore('penalty3d', 'Sút Phạt 3D', sc, '⚽')}
                 />
               )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'bowling3d' && (
+                <Bowling3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.bowling3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('bowling3d', {
+                      gameTitle: 'Bowling Neon 3D',
+                      gameIcon: '🎳',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('bowling3d', 'Bowling Neon 3D', sc, '🎳')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'whack3d' && (
+                <Whack3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.whack3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('whack3d', {
+                      gameTitle: 'Đập Robot Neon 3D',
+                      gameIcon: '🤖',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('whack3d', 'Đập Robot Neon 3D', sc, '🤖')}
+                />
+              )}
               {activePlay.kind === 'custom' && (
                 <CustomGameRunner
                   game={activePlay.game}
@@ -1154,7 +1253,7 @@ export default function App() {
       )}
 
       {!activePlay && activeRoom?.status !== 'playing' && activeRoom?.status !== 'finished' && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 safe-bottom bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90 md:bg-transparent md:backdrop-blur-none md:border-t-0">
+        <nav className="fixed bottom-0 inset-x-0 z-40 pointer-events-auto safe-bottom bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90 md:bg-transparent md:backdrop-blur-none md:border-t-0">
           <div className="max-w-xl mx-auto md:mb-2 md:bg-[#0B0F1E]/95 md:backdrop-blur-xl md:border md:rounded-2xl md:border-slate-800/90 md:shadow-2xl grid grid-cols-5 px-1 pt-1.5 pb-1">
             {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
               const active = tab === key;
@@ -1167,8 +1266,9 @@ export default function App() {
                     triggerHaptic('light');
                     sfx.click();
                     setTab(key);
+                    if (typeof window !== 'undefined') window.scrollTo(0, 0);
                   }}
-                  className={`touch-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                  className={`touch-btn pointer-events-auto relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
                     active ? 'text-cyan-400' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >

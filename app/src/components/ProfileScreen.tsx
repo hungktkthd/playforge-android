@@ -7,9 +7,11 @@ import {
   History,
   Info,
   LogOut,
+  Palette,
   Play,
   Server,
   Smartphone,
+  Sparkles,
   Trash2,
   Wifi,
   WifiOff,
@@ -23,6 +25,16 @@ import type {
   UserProgressStore,
 } from '../types';
 import { AVATAR_OPTIONS, getServerUrl, setServerUrl } from '../lib/config';
+import {
+  GRAPHICS_OPTIONS,
+  THEME_OPTIONS,
+  getGraphicsQuality,
+  getTheme,
+  setGraphicsQuality,
+  setTheme,
+  type AppTheme,
+  type GraphicsQuality,
+} from '../lib/theme';
 import { fetchHealth } from '../lib/api';
 
 interface ProfileScreenProps {
@@ -71,6 +83,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [serverInput, setServerInput] = useState(getServerUrl());
   const [testing, setTesting] = useState(false);
   const [pingMs, setPingMs] = useState<number | null>(null);
+  const [activeTheme, setActiveTheme] = useState<AppTheme>(() => getTheme());
+  const [activeGfx, setActiveGfx] = useState<GraphicsQuality>(() => getGraphicsQuality());
 
   useEffect(() => {
     let alive = true;
@@ -440,6 +454,78 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Theme Skins & 3D Graphics Quality */}
+      <div className="glass-panel rounded-3xl p-4 space-y-4">
+        <div className="space-y-2.5">
+          <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <Palette className="w-4 h-4 text-cyan-400" /> Giao Diện & Đồ Họa 3D
+          </h2>
+          <div className="grid grid-cols-3 gap-2">
+            {THEME_OPTIONS.map((t) => {
+              const selected = activeTheme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setTheme(t.id);
+                    setActiveTheme(t.id);
+                    onNotify(`🎨 Đã đổi giao diện sang ${t.name}!`);
+                  }}
+                  className={`touch-btn p-2 rounded-2xl border text-left transition ${
+                    selected
+                      ? 'bg-slate-800/90 border-cyan-400 ring-1 ring-cyan-400/40'
+                      : 'bg-slate-950/70 border-slate-800'
+                  }`}
+                >
+                  <div className="flex gap-1 mb-1.5">
+                    {t.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        className="w-3.5 h-3.5 rounded-full border border-white/25"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] font-black text-white leading-tight">{t.name}</div>
+                  <div className="text-[9px] text-slate-400 leading-tight mt-0.5 line-clamp-2">{t.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-slate-800/80">
+          <div className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Chất lượng kết xuất 3D WebGL
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {GRAPHICS_OPTIONS.map((opt) => {
+              const selected = activeGfx === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setGraphicsQuality(opt.id);
+                    setActiveGfx(opt.id);
+                    onNotify(`⚡ Đã đặt đồ họa 3D: ${opt.name} (${opt.ratioLabel})`);
+                  }}
+                  className={`touch-btn p-2 rounded-xl border text-center transition ${
+                    selected
+                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                      : 'bg-slate-950/70 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <div className="text-[11px] font-black">{opt.name}</div>
+                  <div className="text-[10px] font-bold text-amber-300">{opt.ratioLabel}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Profile Editor */}

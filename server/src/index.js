@@ -299,9 +299,18 @@ app.post('/api/leaderboard', (req, res) => {
 // Serve built web app automatically when present
 const webDist = path.resolve(__dirname, '..', '..', 'app', 'dist');
 if (fs.existsSync(webDist)) {
-  app.use(express.static(webDist));
+  app.use(
+    express.static(webDist, {
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+      }
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) return next();
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.sendFile(path.join(webDist, 'index.html'));
   });
 }

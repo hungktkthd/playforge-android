@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { SEED_CUSTOM_GAMES } from './seedGames.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.PLAYFORGE_DATA_DIR || path.join(__dirname, '..', 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 const DEFAULT_LEADERBOARD = [
@@ -23,7 +23,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-12', gameId: 'pong3d', gameName: 'Bóng Bàn Neon 3D', playerName: 'CyberPaddle', avatar: '🏓', score: 580, date: '2026-12-28T19:00:00.000Z' },
   { id: 'lb-13', gameId: 'memory3d', gameName: 'Lật Thẻ Trí Nhớ 3D', playerName: 'MemoryKing', avatar: '🧊', score: 980, date: '2026-12-28T20:00:00.000Z' },
   { id: 'lb-14', gameId: 'tetris3d', gameName: 'Xếp Gạch 3D', playerName: 'BlockMaster', avatar: '🧩', score: 1650, date: '2026-12-28T20:30:00.000Z' },
-  { id: 'lb-15', gameId: 'penalty3d', gameName: 'Sút Phạt 3D', playerName: 'StrikerVN', avatar: '⚽', score: 720, date: '2026-12-28T21:00:00.000Z' }
+  { id: 'lb-15', gameId: 'penalty3d', gameName: 'Sút Phạt 3D', playerName: 'StrikerVN', avatar: '⚽', score: 720, date: '2026-12-28T21:00:00.000Z' },
+  { id: 'lb-16', gameId: 'bowling3d', gameName: 'Bowling Neon 3D', playerName: 'StrikeKing', avatar: '🎳', score: 940, date: '2026-12-29T01:00:00.000Z' },
+  { id: 'lb-17', gameId: 'whack3d', gameName: 'Đập Robot Neon 3D', playerName: 'CyberTap', avatar: '🤖', score: 780, date: '2026-12-29T01:30:00.000Z' }
 ];
 
 function ensureStore() {
@@ -101,6 +103,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.memory3d?.bestScore || 0) >= 300) badges.add('🧊 Siêu Trí Nhớ 3D');
   if ((gamesMap.tetris3d?.bestScore || 0) >= 300) badges.add('🧩 Bậc Thầy Xếp Gạch 3D');
   if ((gamesMap.penalty3d?.bestScore || 0) >= 200) badges.add('⚽ Vua Phá Lưới 3D');
+  if ((gamesMap.bowling3d?.bestScore || 0) >= 300) badges.add('🎳 Vua Strike 3D');
+  if ((gamesMap.whack3d?.bestScore || 0) >= 240) badges.add('🤖 Thợ Săn Robot 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

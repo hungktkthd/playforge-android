@@ -46,6 +46,14 @@ export function attachRoomManager(io) {
   const rooms = new Map();
   const socketToRoom = new Map();
   let onlineUsers = 0;
+  let lobbyMessages = [
+    {
+      id: 'lobby-welcome',
+      system: true,
+      text: '🌐 Chào mừng đến Sảnh Online PlayForge 3D! Nhắn tin rủ bạn bè hoặc bấm Ghép trận nhanh.',
+      time: Date.now()
+    }
+  ];
 
   // Periodic cleanup for abandoned idle rooms (> 2 hours)
   const cleanupTimer = setInterval(() => {
@@ -445,6 +453,7 @@ export function attachRoomManager(io) {
 
   io.on('connection', (socket) => {
     onlineUsers++;
+    socket.emit('lobby:chat_history', lobbyMessages.slice(-30));
     broadcastLobby();
 
     socket.on('lobby:get', () => {
@@ -452,6 +461,92 @@ export function attachRoomManager(io) {
         .filter((r) => r.isPublic)
         .map(serializeRoomSummary);
       socket.emit('lobby:update', { onlineUsers, rooms: publicRooms });
+      socket.emit('lobby:chat_history', lobbyMessages.slice(-30));
+    });
+
+    socket.on('lobby:chat', (payload) => {
+      const text = String(payload?.text || '').trim().slice(0, 160);
+      if (!text) return;
+      const msg = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        senderId: socket.id,
+        senderName: String(payload?.senderName || 'Người chơi').trim().slice(0, 24) || 'Người chơi',
+        avatar: String(payload?.avatar || '🎮').slice(0, 8),
+        text,
+        time: Date.now()
+      };
+      lobbyMessages.push(msg);
+      if (lobbyMessages.length > 40) lobbyMessages = lobbyMessages.slice(-40);
+      io.emit('lobby:chat_msg', msg);
+    });
+
+    socket.on('room:quick_match', (payload, cb) => {
+      const gameId = String(payload?.gameId || 'caro');
+      const gameTitle = String(payload?.gameTitle || 'Game Online').slice(0, 48);
+      const gameIcon = String(payload?.gameIcon || '🎮').slice(0, 8);
+      const playerName = String(payload?.playerName || 'Người chơi').slice(0, 24);
+      const avatar = String(payload?.avatar || '⚡').slice(0, 8);
+
+      const candidate = [...rooms.values()].find(
+        (r) =>
+          r.isPublic &&
+          r.status === 'waiting' &&
+          r.gameId === gameId &&
+          r.players.length < r.maxPlayers &&
+          !r.players.some((p) => p.id === socket.id)
+      );
+
+      if (candidate) {
+        leaveCurrentRoom(socket);
+        const player = { id: socket.id, name: playerName, avatar, ready: false };
+        candidate.players.push(player);
+        candidate.lastActivityAt = Date.now();
+        candidate.messages.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
+          system: true,
+          text: `⚡ ${player.avatar} ${player.name} đã ghép trận nhanh vào phòng!`,
+          time: Date.now()
+        });
+        socketToRoom.set(socket.id, candidate.code);
+        socket.join(candidate.code);
+        emitRoom(candidate);
+        broadcastLobby();
+        cb?.({ ok: true, matched: true, room: serializeRoomFull(candidate) });
+        return;
+      }
+
+      leaveCurrentRoom(socket);
+      const code = generateCode(rooms);
+      const defaultMax = gameId === 'caro' ? 2 : gameId === 'snake' ? 4 : 8;
+      const player = { id: socket.id, name: playerName, avatar, ready: true };
+      const room = {
+        code,
+        name: `Phòng ${gameTitle}`.slice(0, 40),
+        gameId,
+        gameTitle,
+        gameIcon,
+        isPublic: true,
+        maxPlayers: defaultMax,
+        hostId: socket.id,
+        status: 'waiting',
+        players: [player],
+        lastActivityAt: Date.now(),
+        messages: [
+          {
+            id: Date.now().toString(36),
+            system: true,
+            text: `⚡ Phòng ghép nhanh ${code} đã mở! Đang chờ đối thủ hoặc bấm Bắt đầu ngay.`,
+            time: Date.now()
+          }
+        ],
+        gameState: null
+      };
+      rooms.set(code, room);
+      socketToRoom.set(socket.id, code);
+      socket.join(code);
+      emitRoom(room);
+      broadcastLobby();
+      cb?.({ ok: true, matched: false, room: serializeRoomFull(room) });
     });
 
     socket.on('room:create', (payload, cb) => {

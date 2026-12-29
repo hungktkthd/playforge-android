@@ -1,0 +1,251 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { io } from '../../app/node_modules/socket.io-client/build/esm/index.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SERVER_ENTRY = path.join(__dirname, '..', 'src', 'index.js');
+const TEST_PORT = 4199;
+const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
+
+let tempDir;
+let child;
+
+async function waitForHealth(timeoutMs = 8000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`${BASE_URL}/api/health`);
+      if (res.ok) return res.json();
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  throw new Error('Test server failed to start in time');
+}
+
+function connectSocket() {
+  return new Promise((resolve, reject) => {
+    const s = io(BASE_URL, { transports: ['websocket', 'polling'], forceNew: true });
+    s.once('connect', () => resolve(s));
+    s.once('connect_error', reject);
+  });
+}
+
+function emitAck(socket, event, payload) {
+  return new Promise((resolve) => {
+    if (payload === undefined) socket.emit(event, resolve);
+    else socket.emit(event, payload, resolve);
+  });
+}
+
+before(async () => {
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playforge-smoke-'));
+  child = spawn(process.execPath, [SERVER_ENTRY], {
+    env: {
+      ...process.env,
+      PORT: String(TEST_PORT),
+      PLAYFORGE_DATA_DIR: tempDir,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await waitForHealth();
+});
+
+after(async () => {
+  if (child && !child.killed) {
+    child.kill('SIGTERM');
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (tempDir && fs.existsSync(tempDir)) {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('GET /api/health returns ok and metadata', async () => {
+  const res = await fetch(`${BASE_URL}/api/health`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.port, TEST_PORT);
+});
+
+test('Leaderboard seeds include bowling3d and whack3d', async () => {
+  const bowlingRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=bowling3d`);
+  const bowling = await bowlingRes.json();
+  assert.ok(bowling.entries.length >= 1, 'bowling3d leaderboard should be seeded');
+  assert.equal(bowling.entries[0].gameId, 'bowling3d');
+
+  const whackRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=whack3d`);
+  const whack = await whackRes.json();
+  assert.ok(whack.entries.length >= 1, 'whack3d leaderboard should be seeded');
+  assert.equal(whack.entries[0].gameId, 'whack3d');
+});
+
+test('Custom games CRUD lifecycle works', async () => {
+  const createRes = await fetch(`${BASE_URL}/api/games`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: 'Smoke Test Game',
+      description: 'Created by automated test',
+      type: 'code',
+      author: 'Tester',
+      icon: '🧪',
+      code: '<h1>Hi</h1>',
+    }),
+  });
+  assert.equal(createRes.status, 201);
+  const created = (await createRes.json()).game;
+  assert.ok(created.id);
+
+  const putRes = await fetch(`${BASE_URL}/api/games/${created.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'Smoke Test Game Updated' }),
+  });
+  assert.equal(putRes.status, 200);
+  assert.equal((await putRes.json()).game.title, 'Smoke Test Game Updated');
+
+  const delRes = await fetch(`${BASE_URL}/api/games/${created.id}`, { method: 'DELETE' });
+  assert.equal(delRes.status, 200);
+});
+
+test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
+  const authRes = await fetch(`${BASE_URL}/api/auth/google/quick`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'smoke@gmail.com', name: 'Smoke Tester', avatar: '🎳' }),
+  });
+  assert.equal(authRes.status, 200);
+  const { token } = await authRes.json();
+  assert.ok(token);
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  const meRes = await fetch(`${BASE_URL}/api/auth/me`, { headers });
+  assert.equal(meRes.status, 200);
+  assert.equal((await meRes.json()).user.email, 'smoke@gmail.com');
+
+  const progRes = await fetch(`${BASE_URL}/api/progress/bowling3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Bowling Neon 3D',
+      gameIcon: '🎳',
+      score: 360,
+      incrementPlay: true,
+      addXp: 40,
+      recordHistory: true,
+      result: 'Strike!',
+    }),
+  });
+  assert.equal(progRes.status, 200);
+  const progData = await progRes.json();
+  assert.ok(progData.user.badges.includes('🎳 Vua Strike 3D'));
+
+  const mergeRes = await fetch(`${BASE_URL}/api/progress/merge`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      games: {
+        whack3d: {
+          gameId: 'whack3d',
+          gameTitle: 'Đập Robot Neon 3D',
+          gameIcon: '🤖',
+          bestScore: 300,
+          playCount: 2,
+          wins: 0,
+          completed: false,
+          checkpoint: null,
+          checkpointLabel: '',
+          updatedAt: new Date().toISOString(),
+        },
+      },
+      history: [],
+    }),
+  });
+  assert.equal(mergeRes.status, 200);
+  const merged = await mergeRes.json();
+  assert.ok(merged.user.badges.includes('🤖 Thợ Săn Robot 3D'));
+});
+
+test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {
+  const c1 = await connectSocket();
+  const c2 = await connectSocket();
+  try {
+    const msgReceived = new Promise((resolve) => {
+      c2.once('lobby:chat_msg', resolve);
+    });
+    c1.emit('lobby:chat', { text: 'Xin chào sảnh!', senderName: 'Player1', avatar: '🎮' });
+    const msg = await msgReceived;
+    assert.equal(msg.text, 'Xin chào sảnh!');
+
+    const r1 = await emitAck(c1, 'room:quick_match', {
+      gameId: 'caro',
+      gameTitle: 'Cờ Caro 3D',
+      gameIcon: '⭕',
+      playerName: 'Player1',
+      avatar: '⭕',
+    });
+    assert.equal(r1.ok, true);
+    assert.equal(r1.matched, false);
+
+    const r2 = await emitAck(c2, 'room:quick_match', {
+      gameId: 'caro',
+      gameTitle: 'Cờ Caro 3D',
+      gameIcon: '⭕',
+      playerName: 'Player2',
+      avatar: '❌',
+    });
+    assert.equal(r2.ok, true);
+    assert.equal(r2.matched, true);
+    assert.equal(r2.room.code, r1.room.code);
+    assert.equal(r2.room.players.length, 2);
+
+    const changed = await emitAck(c1, 'room:change_game', {
+      gameId: 'bowling3d',
+      gameTitle: 'Bowling Neon 3D',
+      gameIcon: '🎳',
+    });
+    assert.equal(changed.ok, true);
+
+    const backToCaro = await emitAck(c1, 'room:change_game', {
+      gameId: 'caro',
+      gameTitle: 'Cờ Caro 3D',
+      gameIcon: '⭕',
+    });
+    assert.equal(backToCaro.ok, true);
+
+    const moved = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for caro move')), 4000);
+      const handler = (room) => {
+        if (room.gameState?.movesCount === 1) {
+          clearTimeout(timer);
+          c2.off('room:update', handler);
+          resolve(room);
+        }
+      };
+      c2.on('room:update', handler);
+    });
+    const started = await emitAck(c1, 'room:start');
+    assert.equal(started.ok, true);
+    c1.emit('caro:move', { r: 7, c: 7 });
+    const afterMove = await moved;
+    assert.equal(afterMove.gameState.board[7][7], 'X');
+
+    c1.emit('room:leave');
+    c2.emit('room:leave');
+  } finally {
+    c1.disconnect();
+    c2.disconnect();
+  }
+});

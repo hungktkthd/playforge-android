@@ -75,7 +75,9 @@ export interface BuiltinGame {
     | 'pong3d'
     | 'memory3d'
     | 'tetris3d'
-    | 'penalty3d';
+    | 'penalty3d'
+    | 'bowling3d'
+    | 'whack3d';
   title: string;
   subtitle: string;
   description: string;

@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
+import { get3DPixelRatio } from '../lib/theme';
 
 interface CaroGameProps {
   profile: PlayerProfile;
@@ -301,9 +302,9 @@ export const CaroGame: React.FC<CaroGameProps> = ({
 
     const w = container.clientWidth || 360;
     const h = container.clientHeight || 360;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(0x060a16, 1);
+    renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

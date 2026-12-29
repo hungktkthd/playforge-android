@@ -5,15 +5,17 @@ import {
   Crown,
   DoorOpen,
   LogOut,
+  MessageSquare,
   Play,
   Plus,
   Send,
   Trophy,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
-import type { CustomGame, PlayerProfile, RoomFull, RoomSummary } from '../types';
+import type { ChatMessage, CustomGame, PlayerProfile, RoomFull, RoomSummary } from '../types';
 import { BUILTIN_GAMES } from '../lib/api';
 import { CaroGame } from '../games/CaroGame';
 import { QuizGame } from '../games/QuizGame';
@@ -25,6 +27,8 @@ import { Pong3DGame } from '../games/Pong3DGame';
 import { Memory3DGame } from '../games/Memory3DGame';
 import { Tetris3DGame } from '../games/Tetris3DGame';
 import { Penalty3DGame } from '../games/Penalty3DGame';
+import { Bowling3DGame } from '../games/Bowling3DGame';
+import { Whack3DGame } from '../games/Whack3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -32,6 +36,7 @@ interface RoomsScreenProps {
   socket: Socket;
   connected: boolean;
   publicRooms: RoomSummary[];
+  lobbyMessages: ChatMessage[];
   activeRoom: RoomFull | null;
   customGames: CustomGame[];
   onCreateRoom: (opts: {
@@ -41,20 +46,34 @@ interface RoomsScreenProps {
     roomName: string;
     isPublic: boolean;
   }) => void;
+  onQuickMatch: (game: { id: string; title: string; icon: string }) => void;
+  onSendLobbyChat: (text: string) => void;
   onJoinRoom: (code: string) => void;
   onLeaveRoom: () => void;
   onSubmitScore: (gameId: string, gameName: string, score: number) => void;
   onNotify: (msg: string) => void;
 }
 
+const QUICK_MATCH_GAMES = [
+  { id: 'caro', label: 'Cờ Caro 3D', title: 'Cờ Caro 3D', icon: '⭕' },
+  { id: 'snake', label: 'Rắn Neon 3D', title: 'Đấu Trường Rắn 3D', icon: '🐍' },
+  { id: 'quiz', label: 'Đố Vui 3D', title: 'Đố Vui Tốc Độ 3D', icon: '🧠' },
+  { id: 'bowling3d', label: 'Bowling 3D', title: 'Bowling Neon 3D', icon: '🎳' },
+  { id: 'whack3d', label: 'Đập Robot 3D', title: 'Đập Robot Neon 3D', icon: '🤖' },
+  { id: 'racing3d', label: 'Đua Xe 3D', title: 'Đua Xe Neon 3D', icon: '🏎️' },
+];
+
 export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   profile,
   socket,
   connected,
   publicRooms,
+  lobbyMessages,
   activeRoom,
   customGames,
   onCreateRoom,
+  onQuickMatch,
+  onSendLobbyChat,
   onJoinRoom,
   onLeaveRoom,
   onSubmitScore,
@@ -66,15 +85,25 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   const [roomName, setRoomName] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [chatText, setChatText] = useState('');
+  const [lobbyChatText, setLobbyChatText] = useState('');
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showSwitchGame, setShowSwitchGame] = useState(false);
   const [raceNow, setRaceNow] = useState(Date.now());
-  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const chatListRef = useRef<HTMLDivElement | null>(null);
+  const lobbyChatListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatListRef.current) {
+      chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
+    }
   }, [activeRoom?.messages?.length]);
+
+  useEffect(() => {
+    if (lobbyChatListRef.current) {
+      lobbyChatListRef.current.scrollTop = lobbyChatListRef.current.scrollHeight;
+    }
+  }, [lobbyMessages.length]);
 
   useEffect(() => {
     if (activeRoom?.gameState?.type !== 'custom-race') return;
@@ -204,6 +233,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'memory3d',
                 'tetris3d',
                 'penalty3d',
+                'bowling3d',
+                'whack3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -282,6 +313,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('penalty3d', 'Sút Phạt 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'bowling3d' && (
+                      <Bowling3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('bowling3d', 'Bowling Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'whack3d' && (
+                      <Whack3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('whack3d', 'Đập Robot Neon 3D', sc)}
                       />
                     )}
                     {customTarget && (
@@ -498,7 +545,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
         {/* Live Room Chat */}
         <div className="glass-panel rounded-2xl p-3.5 space-y-2.5">
           <div className="text-xs font-bold text-slate-300">Trò chuyện trong phòng</div>
-          <div className="h-44 overflow-y-auto space-y-1.5 pr-1">
+          <div ref={chatListRef} className="h-44 overflow-y-auto space-y-1.5 pr-1">
             {activeRoom.messages.map((m) => (
               <div
                 key={m.id}
@@ -518,7 +565,6 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 <span>{m.text}</span>
               </div>
             ))}
-            <div ref={chatEndRef} />
           </div>
           <form onSubmit={sendChat} className="flex gap-2">
             <input
@@ -543,8 +589,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   // ROOMS BROWSER VIEW
   return (
     <div className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <h1 className="text-xl font-black text-white">Phòng Chơi Online</h1>
           <p className="text-xs text-slate-400">
             {connected ? 'Tạo phòng mới hoặc nhập mã 4 ký tự để chơi chung' : 'Đang kết nối máy chủ realtime...'}
@@ -553,7 +599,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="touch-btn px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-cyan-500/20"
+          className="touch-btn shrink-0 whitespace-nowrap px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-cyan-500/20"
         >
           <Plus className="w-4 h-4" /> Tạo phòng
         </button>
@@ -573,15 +619,93 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
           value={joinCode}
           onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
           placeholder="Nhập mã phòng (VD: K7M2)"
-          className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm font-black tracking-widest uppercase text-cyan-300 placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-normal outline-none focus:border-cyan-500/60"
+          className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm font-black tracking-widest uppercase text-cyan-300 placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-normal outline-none focus:border-cyan-500/60"
         />
         <button
           type="submit"
-          className="touch-btn px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs flex items-center gap-1.5"
+          className="touch-btn shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs flex items-center gap-1.5"
         >
           <DoorOpen className="w-4 h-4" /> Vào ngay
         </button>
       </form>
+
+      {/* 1-Tap Quick Match */}
+      <div className="glass-panel rounded-2xl p-3.5 space-y-2.5 border-amber-400/25">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+          <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+            <Zap className="w-4 h-4 shrink-0" /> Ghép Trận Nhanh (1 Chạm)
+          </div>
+          <span className="text-[10px] font-bold text-slate-400">Tự tìm phòng chờ hoặc tạo mới</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {QUICK_MATCH_GAMES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => onQuickMatch(g)}
+              className="touch-btn btn-3d px-2.5 py-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 hover:border-amber-400/60 text-left flex items-center gap-2 text-xs font-bold text-white"
+            >
+              <span className="text-base shrink-0">{g.icon}</span>
+              <span className="truncate">{g.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Global Lobby Chat */}
+      <div className="glass-panel rounded-2xl p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-black text-cyan-300 flex items-center gap-1.5">
+            <MessageSquare className="w-4 h-4" /> Chat Sảnh Chung Online
+          </div>
+          <span className="text-[10px] font-bold text-slate-400">{lobbyMessages.length} tin</span>
+        </div>
+        <div ref={lobbyChatListRef} className="h-36 overflow-y-auto space-y-1.5 pr-1">
+          {lobbyMessages.map((m) => (
+            <div
+              key={m.id}
+              className={`text-xs px-2.5 py-1.5 rounded-xl ${
+                m.system
+                  ? 'bg-slate-900/60 text-cyan-300/90 italic text-[11px]'
+                  : m.senderId === socket.id
+                  ? 'bg-cyan-500/15 border border-cyan-500/25 text-slate-100'
+                  : 'bg-slate-900/85 text-slate-200'
+              }`}
+            >
+              {!m.system && (
+                <span className="font-extrabold text-cyan-300 mr-1.5">
+                  {m.avatar} {m.senderName}:
+                </span>
+              )}
+              <span>{m.text}</span>
+            </div>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!lobbyChatText.trim()) return;
+            onSendLobbyChat(lobbyChatText.trim());
+            setLobbyChatText('');
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text"
+            value={lobbyChatText}
+            onChange={(e) => setLobbyChatText(e.target.value)}
+            maxLength={160}
+            placeholder="Nhắn tin rủ cả server chơi chung..."
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white outline-none focus:border-cyan-500/60"
+          />
+          <button
+            type="submit"
+            className="touch-btn px-3.5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black shrink-0"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
+      </div>
 
       {/* Public Rooms List */}
       <div className="space-y-3">

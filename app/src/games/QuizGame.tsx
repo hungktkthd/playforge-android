@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
+import { get3DPixelRatio } from '../lib/theme';
 
 interface QuizGameProps {
   profile: PlayerProfile;
@@ -52,7 +53,7 @@ const QuizStage3D: React.FC<{ mood: 'idle' | 'correct' | 'wrong' | 'win' }> = ({
 
     const w = container.clientWidth || 360;
     const h = container.clientHeight || 560;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);

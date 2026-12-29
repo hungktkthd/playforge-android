@@ -4,6 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
+import { get3DPixelRatio } from '../lib/theme';
 
 interface Penalty3DGameProps {
   profile: PlayerProfile;
@@ -86,10 +87,9 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
 
     const w = container.clientWidth || 380;
     const h = container.clientHeight || 500;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(0x06131a, 1);
-    renderer.domElement.style.backgroundColor = '#06131A';
+    renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
@@ -232,6 +232,7 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
       const aiChoices = [-2.2, 0, 2.2];
       keeperTargetX = aiChoices[Math.floor(Math.random() * aiChoices.length)];
       keeperTargetY = cy > 1.8 && Math.random() < 0.5 ? 0.55 : 0;
+      setResultText('💨 Đang sút...');
       sfx.shoot();
       triggerHaptic('light');
     };
@@ -287,9 +288,12 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
     ro.observe(container);
 
     let raf = 0;
+    let lastTs = performance.now();
     const clock = new THREE.Clock();
-    const animate = () => {
+    const animate = (now: number) => {
       raf = requestAnimationFrame(animate);
+      const dt = Math.min(0.06, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
       const t = clock.getElapsedTime();
       const st = stateRef.current;
 
@@ -297,16 +301,16 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
       bonusR.rotation.z = -t * 2;
 
       if (st.shooting) {
-        shotT = Math.min(1, shotT + 0.045);
+        shotT = Math.min(1, shotT + dt * 1.85);
         const arc = Math.sin(shotT * Math.PI) * 1.1;
         ball.position.x = THREE.MathUtils.lerp(0, shotTarget.x, shotT);
         ball.position.z = THREE.MathUtils.lerp(4.2, shotTarget.z, shotT);
         ball.position.y = THREE.MathUtils.lerp(0.42, shotTarget.y, shotT) + arc;
-        ball.rotation.x -= 0.35;
-        ball.rotation.y += 0.2;
+        ball.rotation.x -= dt * 14;
+        ball.rotation.y += dt * 8;
 
-        keeper.position.x += (keeperTargetX - keeper.position.x) * 0.16;
-        keeper.position.y += (keeperTargetY - keeper.position.y) * 0.16;
+        keeper.position.x += (keeperTargetX - keeper.position.x) * Math.min(1, dt * 8.5);
+        keeper.position.y += (keeperTargetY - keeper.position.y) * Math.min(1, dt * 8.5);
         keeper.rotation.z = -keeper.position.x * 0.16;
 
         if (shotT >= 1) {
@@ -379,7 +383,7 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
 
       renderer?.render(scene, camera);
     };
-    animate();
+    raf = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -447,7 +451,7 @@ export const Penalty3DGame: React.FC<Penalty3DGameProps> = ({
       <div ref={mountRef} className="flex-1 w-full bg-[#06131A] touch-none" />
 
       {/* Aim Power Buttons */}
-      <div className="grid grid-cols-5 gap-1.5 p-2.5 bg-slate-950/90 border-t border-emerald-500/25">
+      <div className="relative z-10 grid grid-cols-5 gap-1.5 p-2.5 bg-slate-950/90 border-t border-emerald-500/25">
         {[
           { label: '↖ Trái', x: -2.6, y: 2.55 },
           { label: '↙ Sệt T', x: -2.4, y: 0.75 },

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { get3DPixelRatio } from '../lib/theme';
 import {
   ArrowDown,
   ArrowLeft,
@@ -260,9 +261,9 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
     const theme = THEMES[mapData.theme || 'cyber'] || THEMES.cyber;
     const w = container.clientWidth || 420;
     const h = container.clientHeight || 310;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(theme.bg, 1);
+    renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

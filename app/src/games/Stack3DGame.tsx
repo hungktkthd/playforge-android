@@ -4,6 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
+import { get3DPixelRatio } from '../lib/theme';
 
 interface Stack3DGameProps {
   profile: PlayerProfile;
@@ -65,10 +66,9 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
 
     const w = container.clientWidth || 380;
     const h = container.clientHeight || 520;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(get3DPixelRatio());
     renderer.setSize(w, h);
-    renderer.setClearColor(0x090b18, 1);
-    renderer.domElement.style.backgroundColor = '#090B18';
+    renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
