@@ -174,6 +174,26 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
       {/* Remaining List */}
       <div className="space-y-2">
+        {loading && entries.length === 0 && (
+          <div className="space-y-2" aria-label="Đang tải bảng xếp hạng">
+            {[0, 1, 2, 3].map((k) => (
+              <div
+                key={k}
+                className="glass-panel rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 animate-pulse"
+              >
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="w-6 h-4 rounded bg-slate-800" />
+                  <div className="w-8 h-8 rounded-full bg-slate-800" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-3 w-28 rounded bg-slate-800" />
+                    <div className="h-2.5 w-20 rounded bg-slate-800/70" />
+                  </div>
+                </div>
+                <div className="h-4 w-12 rounded bg-slate-800" />
+              </div>
+            ))}
+          </div>
+        )}
         {visibleEntries.length === 0 && !loading && (
           <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400">
             {q

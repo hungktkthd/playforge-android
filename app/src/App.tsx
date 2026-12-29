@@ -162,6 +162,12 @@ const Doodle3DGame = lazy(() =>
 const Match3DGame = lazy(() =>
   import('./games/Match3DGame').then((m) => ({ default: m.Match3DGame }))
 );
+const Tank3DGame = lazy(() =>
+  import('./games/Tank3DGame').then((m) => ({ default: m.Tank3DGame }))
+);
+const MazeBall3DGame = lazy(() =>
+  import('./games/MazeBall3DGame').then((m) => ({ default: m.MazeBall3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -214,6 +220,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'slide3d',
   'doodle3d',
   'match3d',
+  'tank3d',
+  'mazeball3d',
 ]);
 
 export default function App() {
@@ -1702,6 +1710,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('match3d', 'Xếp Kim Cương 3D', sc, '💎')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'tank3d' && (
+                <Tank3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.tank3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('tank3d', {
+                      gameTitle: 'Đấu Trường Xe Tăng 3D',
+                      gameIcon: '🛡️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('tank3d', 'Đấu Trường Xe Tăng 3D', sc, '🛡️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'mazeball3d' && (
+                <MazeBall3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.mazeball3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('mazeball3d', {
+                      gameTitle: 'Mê Cung Bi Lăn 3D',
+                      gameIcon: '🌀',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('mazeball3d', 'Mê Cung Bi Lăn 3D', sc, '🌀')}
                 />
               )}
               {activePlay.kind === 'custom' && (

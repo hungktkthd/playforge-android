@@ -366,6 +366,46 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </section>
       )}
 
+      {/* Daily Featured Spotlight Game */}
+      {(() => {
+        const d = new Date();
+        const dayIndex = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+        const spotlight = BUILTIN_GAMES[dayIndex % BUILTIN_GAMES.length];
+        if (!spotlight) return null;
+        return (
+          <section
+            className={`glass-panel rounded-2xl p-3 bg-gradient-to-r ${spotlight.gradient} border border-amber-400/35 flex items-center justify-between gap-2.5`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div
+                className="w-10 h-10 rounded-xl bg-slate-950/75 border flex items-center justify-center text-xl shrink-0"
+                style={{ borderColor: `${spotlight.accent}77` }}
+              >
+                {spotlight.icon}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-black uppercase tracking-wider text-amber-300 truncate">
+                  🌟 Tiêu Điểm Hôm Nay
+                </div>
+                <div className="text-xs sm:text-sm font-black text-white truncate">
+                  {spotlight.title}
+                </div>
+                <div className="text-[10px] text-slate-300 truncate">
+                  {spotlight.subtitle}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onPlayBuiltinSolo(spotlight)}
+              className="touch-btn btn-3d shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black flex items-center gap-1"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" /> Chơi ngay
+            </button>
+          </section>
+        );
+      })()}
+
       {/* Universal Search Bar (Built-in 3D + Custom Games) */}
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

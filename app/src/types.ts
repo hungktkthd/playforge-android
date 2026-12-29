@@ -91,7 +91,9 @@ export interface BuiltinGame {
     | 'brick3d'
     | 'slide3d'
     | 'doodle3d'
-    | 'match3d';
+    | 'match3d'
+    | 'tank3d'
+    | 'mazeball3d';
   title: string;
   subtitle: string;
   description: string;

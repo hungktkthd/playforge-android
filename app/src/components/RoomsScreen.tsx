@@ -43,6 +43,8 @@ import { Brick3DGame } from '../games/Brick3DGame';
 import { SlidePuzzle3DGame } from '../games/SlidePuzzle3DGame';
 import { Doodle3DGame } from '../games/Doodle3DGame';
 import { Match3DGame } from '../games/Match3DGame';
+import { Tank3DGame } from '../games/Tank3DGame';
+import { MazeBall3DGame } from '../games/MazeBall3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -321,6 +323,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'slide3d',
                 'doodle3d',
                 'match3d',
+                'tank3d',
+                'mazeball3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -529,6 +533,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         onSubmitScore={(sc) => onSubmitScore('match3d', 'Xếp Kim Cương 3D', sc)}
                       />
                     )}
+                    {activeRoom.gameId === 'tank3d' && (
+                      <Tank3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('tank3d', 'Đấu Trường Xe Tăng 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'mazeball3d' && (
+                      <MazeBall3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('mazeball3d', 'Mê Cung Bi Lăn 3D', sc)}
+                      />
+                    )}
                     {customTarget && (
                       <CustomGameRunner
                         game={customTarget}
@@ -595,13 +615,13 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
         )}
         <div className="glass-panel rounded-3xl p-4 border-cyan-500/30 space-y-3">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-2xl">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-2xl shrink-0">
                 {activeRoom.gameIcon}
               </div>
-              <div>
-                <div className="text-xs font-bold text-cyan-300">{activeRoom.gameTitle}</div>
-                <h2 className="text-base font-black text-white">{activeRoom.name}</h2>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-cyan-300 truncate">{activeRoom.gameTitle}</div>
+                <h2 className="text-sm sm:text-base font-black text-white truncate">{activeRoom.name}</h2>
               </div>
             </div>
             <button
@@ -857,11 +877,21 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
       {/* 1-Tap Quick Match */}
       <div className="glass-panel rounded-2xl p-3.5 space-y-2.5 border-amber-400/25">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-          <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-            <Zap className="w-4 h-4 shrink-0" /> Ghép Trận Nhanh (1 Chạm)
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs font-black text-amber-300 flex items-center gap-1.5 min-w-0">
+            <Zap className="w-4 h-4 shrink-0" />
+            <span className="truncate">Ghép Trận Nhanh (1 Chạm)</span>
           </div>
-          <span className="text-[10px] font-bold text-slate-400">Tự tìm phòng chờ hoặc tạo mới</span>
+          <button
+            type="button"
+            onClick={() => {
+              const pick = BUILTIN_GAMES[Math.floor(Math.random() * BUILTIN_GAMES.length)];
+              if (pick) onQuickMatch({ id: pick.id, title: pick.title, icon: pick.icon });
+            }}
+            className="touch-btn shrink-0 whitespace-nowrap px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/45 text-[10px] font-black text-amber-200"
+          >
+            🎲 Ghép ngẫu nhiên
+          </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {QUICK_MATCH_GAMES.map((g) => (

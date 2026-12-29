@@ -156,6 +156,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const match = await matchRes.json();
   assert.ok(match.entries.length >= 1, 'match3d leaderboard should be seeded');
   assert.equal(match.entries[0].gameId, 'match3d');
+
+  const tankRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=tank3d`);
+  const tank = await tankRes.json();
+  assert.ok(tank.entries.length >= 1, 'tank3d leaderboard should be seeded');
+  assert.equal(tank.entries[0].gameId, 'tank3d');
+
+  const mazeRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=mazeball3d`);
+  const maze = await mazeRes.json();
+  assert.ok(maze.entries.length >= 1, 'mazeball3d leaderboard should be seeded');
+  assert.equal(maze.entries[0].gameId, 'mazeball3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -407,6 +417,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(matchProg.status, 200);
   const matchData = await matchProg.json();
   assert.ok(matchData.user.badges.includes('💎 Bậc Thầy Kim Cương 3D'));
+
+  const tankProg = await fetch(`${BASE_URL}/api/progress/tank3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Đấu Trường Xe Tăng 3D',
+      gameIcon: '🛡️',
+      score: 280,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(tankProg.status, 200);
+  const tankData = await tankProg.json();
+  assert.ok(tankData.user.badges.includes('🛡️ Chỉ Huy Xe Tăng 3D'));
+
+  const mazeProg = await fetch(`${BASE_URL}/api/progress/mazeball3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Mê Cung Bi Lăn 3D',
+      gameIcon: '🌀',
+      score: 330,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(mazeProg.status, 200);
+  const mazeData = await mazeProg.json();
+  assert.ok(mazeData.user.badges.includes('🌀 Bậc Thầy Bi Lăn 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {
