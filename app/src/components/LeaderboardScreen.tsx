@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Trophy } from 'lucide-react';
+import { RefreshCw, Share2, Trophy } from 'lucide-react';
 import type { CustomGame, LeaderboardEntry } from '../types';
 import { BUILTIN_GAMES, fetchLeaderboard } from '../lib/api';
 
 interface LeaderboardScreenProps {
   customGames: CustomGame[];
   refreshToken: number;
+  onNotify?: (msg: string) => void;
 }
 
 export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   customGames,
   refreshToken,
+  onNotify,
 }) => {
   const [selectedGame, setSelectedGame] = useState<string>('all');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -50,13 +52,31 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </h1>
           <p className="text-xs text-slate-400">Thành tích cao nhất toàn hệ thống PlayForge</p>
         </div>
-        <button
-          type="button"
-          onClick={() => load(selectedGame)}
-          className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-cyan-300"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {top3[0] && (
+            <button
+              type="button"
+              onClick={() => {
+                const top = top3[0];
+                const url = typeof window !== 'undefined' ? window.location.origin : '';
+                const msg = `🔥 Thách đấu PlayForge 3D! Kỷ lục ${top.gameName}: ${top.score} đ (${top.playerName}). Vào phá kỷ lục ngay: ${url}`;
+                navigator.clipboard?.writeText(msg).catch(() => {});
+                onNotify?.(`🔥 Đã copy lời thách đấu (${top.score} đ)!`);
+              }}
+              className="touch-btn px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-black flex items-center gap-1"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Thách đấu
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Làm mới bảng xếp hạng"
+            onClick={() => load(selectedGame)}
+            className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-cyan-300"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Filter Chips */}

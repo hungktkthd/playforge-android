@@ -27,7 +27,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-16', gameId: 'bowling3d', gameName: 'Bowling Neon 3D', playerName: 'StrikeKing', avatar: '🎳', score: 940, date: '2026-12-29T01:00:00.000Z' },
   { id: 'lb-17', gameId: 'whack3d', gameName: 'Đập Robot Neon 3D', playerName: 'CyberTap', avatar: '🤖', score: 780, date: '2026-12-29T01:30:00.000Z' },
   { id: 'lb-18', gameId: 'basketball3d', gameName: 'Bóng Rổ Neon 3D', playerName: 'HoopsKing', avatar: '🏀', score: 840, date: '2026-12-29T02:00:00.000Z' },
-  { id: 'lb-19', gameId: 'fruitslice3d', gameName: 'Chém Hoa Quả 3D', playerName: 'BladeVN', avatar: '⚔️', score: 920, date: '2026-12-29T02:30:00.000Z' }
+  { id: 'lb-19', gameId: 'fruitslice3d', gameName: 'Chém Hoa Quả 3D', playerName: 'BladeVN', avatar: '⚔️', score: 920, date: '2026-12-29T02:30:00.000Z' },
+  { id: 'lb-20', gameId: 'flappy3d', gameName: 'Bay Vượt Cổng 3D', playerName: 'CyberWing', avatar: '🦅', score: 680, date: '2026-12-29T03:00:00.000Z' },
+  { id: 'lb-21', gameId: 'crossy3d', gameName: 'Vượt Đường 3D', playerName: 'NeonHopper', avatar: '🐸', score: 740, date: '2026-12-29T03:30:00.000Z' }
 ];
 
 function ensureStore() {
@@ -109,6 +111,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.whack3d?.bestScore || 0) >= 240) badges.add('🤖 Thợ Săn Robot 3D');
   if ((gamesMap.basketball3d?.bestScore || 0) >= 250) badges.add('🏀 Vua Bóng Rổ 3D');
   if ((gamesMap.fruitslice3d?.bestScore || 0) >= 250) badges.add('⚔️ Kiếm Sĩ 3D');
+  if ((gamesMap.flappy3d?.bestScore || 0) >= 200) badges.add('🦅 Phi Công Cừ Khôi 3D');
+  if ((gamesMap.crossy3d?.bestScore || 0) >= 200) badges.add('🐸 Bậc Thầy Vượt Đường 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

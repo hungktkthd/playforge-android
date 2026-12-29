@@ -7,12 +7,21 @@ export interface DailyProgress {
   maxScoreToday: number;
   uniqueGamesToday: string[];
   claimedIds: string[];
+  streakDays: number;
+  checkedInToday: boolean;
 }
 
 const DAILY_KEY = 'playforge_daily_v1';
 
 export function todayKey(): string {
   const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function yesterdayKey(): string {
+  const d = new Date(Date.now() - 86400000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
     d.getDate()
   ).padStart(2, '0')}`;
@@ -31,13 +40,34 @@ export function loadDailyProgress(): DailyProgress {
           maxScoreToday: Number(parsed.maxScoreToday || 0),
           uniqueGamesToday: Array.isArray(parsed.uniqueGamesToday) ? parsed.uniqueGamesToday : [],
           claimedIds: Array.isArray(parsed.claimedIds) ? parsed.claimedIds : [],
+          streakDays: Math.max(1, Number(parsed.streakDays || 1)),
+          checkedInToday: Boolean(parsed.checkedInToday),
+        };
+      }
+      if (parsed?.date === yesterdayKey()) {
+        return {
+          date: today,
+          playsToday: 0,
+          maxScoreToday: 0,
+          uniqueGamesToday: [],
+          claimedIds: [],
+          streakDays: Math.max(1, Number(parsed.streakDays || 1) + 1),
+          checkedInToday: false,
         };
       }
     }
   } catch {
     // ignore
   }
-  return { date: today, playsToday: 0, maxScoreToday: 0, uniqueGamesToday: [], claimedIds: [] };
+  return {
+    date: today,
+    playsToday: 0,
+    maxScoreToday: 0,
+    uniqueGamesToday: [],
+    claimedIds: [],
+    streakDays: 1,
+    checkedInToday: false,
+  };
 }
 
 export function saveDailyProgress(next: DailyProgress): void {
@@ -51,13 +81,16 @@ export function saveDailyProgress(next: DailyProgress): void {
 interface DailyMissionsCardProps {
   daily: DailyProgress;
   onClaimMission: (missionId: string, xpReward: number, title: string) => void;
+  onDailyCheckIn: (streakDays: number, xpReward: number) => void;
 }
 
 export const DailyMissionsCard: React.FC<DailyMissionsCardProps> = ({
   daily,
   onClaimMission,
+  onDailyCheckIn,
 }) => {
   const [expanded, setExpanded] = useState(true);
+  const checkInXp = Math.min(180, 60 + (Math.max(1, daily.streakDays) - 1) * 15);
 
   const missions = [
     {
@@ -123,6 +156,31 @@ export const DailyMissionsCard: React.FC<DailyMissionsCardProps> = ({
 
       {expanded && (
         <div className="space-y-2 pt-1">
+          {/* Daily Login Streak Check-In */}
+          <div className="rounded-xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/15 border border-amber-400/35 px-3 py-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-black text-amber-200 truncate">
+                🔥 Điểm danh Ngày {daily.streakDays}
+              </div>
+              <div className="text-[10px] text-slate-300 truncate">
+                Chuỗi đăng nhập nhận thưởng XP mỗi ngày
+              </div>
+            </div>
+            {daily.checkedInToday ? (
+              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
+                <CheckCircle2 className="w-3 h-3" /> Đã điểm danh
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onDailyCheckIn(daily.streakDays, checkInXp)}
+                className="btn-3d shrink-0 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-[10px] font-black flex items-center gap-1"
+              >
+                <Gift className="w-3 h-3" /> +{checkInXp} XP
+              </button>
+            )}
+          </div>
+
           {missions.map((m) => {
             const done = m.cur >= m.goal;
             const claimed = daily.claimedIds.includes(m.id);

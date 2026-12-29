@@ -126,6 +126,12 @@ const Basketball3DGame = lazy(() =>
 const FruitSlice3DGame = lazy(() =>
   import('./games/FruitSlice3DGame').then((m) => ({ default: m.FruitSlice3DGame }))
 );
+const Flappy3DGame = lazy(() =>
+  import('./games/Flappy3DGame').then((m) => ({ default: m.Flappy3DGame }))
+);
+const Crossy3DGame = lazy(() =>
+  import('./games/Crossy3DGame').then((m) => ({ default: m.Crossy3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -166,6 +172,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'whack3d',
   'basketball3d',
   'fruitslice3d',
+  'flappy3d',
+  'crossy3d',
 ]);
 
 export default function App() {
@@ -200,14 +208,12 @@ export default function App() {
   const handleToggleSfx = useCallback(() => {
     const nextMuted = sfx.toggleMute();
     setSfxMuted(nextMuted);
-    setBgmEnabled(sfx.isBgmEnabled());
-    notify(nextMuted ? '🔇 Đã tắt âm thanh hiệu ứng' : '🔊 Đã bật âm thanh 3D');
+    notify(nextMuted ? '🔇 Đã tắt hiệu ứng âm thanh (SFX)' : '🔊 Đã bật hiệu ứng âm thanh (SFX)');
   }, [notify]);
 
   const handleToggleBgm = useCallback(() => {
     const nextOn = sfx.toggleBgm();
     setBgmEnabled(nextOn);
-    if (nextOn) setSfxMuted(false);
     notify(nextOn ? '🎵 Đã bật nhạc nền Synthwave 3D' : '🎵 Đã tắt nhạc nền');
   }, [notify]);
 
@@ -279,6 +285,43 @@ export default function App() {
           .catch(() => {});
       }
       notify(`🎁 Hoàn thành "${title}"! Nhận +${xpReward} XP!`);
+    },
+    [notify]
+  );
+
+  const handleDailyCheckIn = useCallback(
+    (streakDays: number, xpReward: number) => {
+      sfx.win();
+      triggerHaptic('medium');
+      setDaily((prev) => {
+        if (prev.checkedInToday) return prev;
+        const next: DailyProgress = { ...prev, checkedInToday: true };
+        saveDailyProgress(next);
+        return next;
+      });
+      setProfile((prev) => {
+        const nextXp = (prev.xp || 0) + xpReward;
+        const updated: PlayerProfile = {
+          ...prev,
+          xp: nextXp,
+          level: Math.floor(nextXp / 250) + 1,
+        };
+        saveProfile(updated);
+        return updated;
+      });
+      if (getAuthToken()) {
+        saveCloudProgress('daily-checkin', {
+          gameTitle: 'Điểm danh hàng ngày',
+          gameIcon: '🔥',
+          addXp: xpReward,
+        })
+          .then((res) => {
+            setProfile(res.user);
+            saveProfile(res.user);
+          })
+          .catch(() => {});
+      }
+      notify(`🔥 Điểm danh Ngày ${streakDays}! Nhận +${xpReward} XP!`);
     },
     [notify]
   );
@@ -896,6 +939,7 @@ export default function App() {
             onToggleBgm={handleToggleBgm}
             onToggleFavorite={handleToggleFavorite}
             onClaimMission={handleClaimMission}
+            onDailyCheckIn={handleDailyCheckIn}
             customGames={customGames}
             onPlayBuiltinSolo={handleOpenBuiltinSolo}
             onCreateOnlineRoom={(g) =>
@@ -942,7 +986,11 @@ export default function App() {
           )}
 
           {tab === 'leaderboard' && (
-            <LeaderboardScreen customGames={customGames} refreshToken={lbRefresh} />
+            <LeaderboardScreen
+              customGames={customGames}
+              refreshToken={lbRefresh}
+              onNotify={notify}
+            />
           )}
 
           {tab === 'profile' && (
@@ -977,7 +1025,7 @@ export default function App() {
 
       {/* Fullscreen Solo 3D Game Player Modal */}
       {activePlay && (
-        <div className="fixed inset-0 z-50 bg-[#070A14] flex flex-col">
+        <div className="fixed inset-0 h-[100dvh] z-50 bg-[#070A14] flex flex-col overflow-hidden">
           <div className="safe-top px-2.5 py-2 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-1.5">
             <button
               type="button"
@@ -1029,7 +1077,7 @@ export default function App() {
           </div>
 
           <div
-            className={`flex-1 relative ${
+            className={`flex-1 min-h-0 relative ${
               activePlay.kind === 'builtin' && FULLSCREEN_3D_IDS.has(activePlay.game.id)
                 ? 'overflow-hidden'
                 : 'overflow-y-auto'
@@ -1265,6 +1313,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('fruitslice3d', 'Chém Hoa Quả 3D', sc, '⚔️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'flappy3d' && (
+                <Flappy3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.flappy3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('flappy3d', {
+                      gameTitle: 'Bay Vượt Cổng 3D',
+                      gameIcon: '🦅',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('flappy3d', 'Bay Vượt Cổng 3D', sc, '🦅')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'crossy3d' && (
+                <Crossy3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.crossy3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('crossy3d', {
+                      gameTitle: 'Vượt Đường 3D',
+                      gameIcon: '🐸',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('crossy3d', 'Vượt Đường 3D', sc, '🐸')}
                 />
               )}
               {activePlay.kind === 'custom' && (

@@ -3,6 +3,7 @@ import {
   Box,
   Cloud,
   Code2,
+  Dices,
   Flame,
   Globe,
   Heart,
@@ -50,6 +51,7 @@ interface HubScreenProps {
   onToggleBgm: () => void;
   onToggleFavorite: (gameId: string) => void;
   onClaimMission: (missionId: string, xpReward: number, title: string) => void;
+  onDailyCheckIn: (streakDays: number, xpReward: number) => void;
   customGames: CustomGame[];
   onPlayBuiltinSolo: (game: BuiltinGame) => void;
   onCreateOnlineRoom: (game: { id: string; title: string; icon: string }) => void;
@@ -86,6 +88,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onToggleBgm,
   onToggleFavorite,
   onClaimMission,
+  onDailyCheckIn,
   customGames,
   onPlayBuiltinSolo,
   onCreateOnlineRoom,
@@ -297,7 +300,11 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       </div>
 
       {/* Daily Missions Card */}
-      <DailyMissionsCard daily={daily} onClaimMission={onClaimMission} />
+      <DailyMissionsCard
+        daily={daily}
+        onClaimMission={onClaimMission}
+        onDailyCheckIn={onDailyCheckIn}
+      />
 
       {/* Continue Playing / Saved Progress Strip */}
       {continueList.length > 0 && (
@@ -371,11 +378,21 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       {/* 14 Built-in 3D Games */}
       <section className="space-y-3">
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-black flex items-center gap-2 text-white">
               <Flame className="w-5 h-5 text-amber-400" /> Game 3D Nổi Bật ({filteredBuiltin.length})
             </h2>
-            <span className="text-[11px] font-bold text-cyan-300">WebGL 60FPS</span>
+            <button
+              type="button"
+              onClick={() => {
+                const pool = BUILTIN_GAMES;
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                if (pick) onPlayBuiltinSolo(pick);
+              }}
+              className="touch-btn shrink-0 px-2.5 py-1 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-[11px] font-black flex items-center gap-1"
+            >
+              <Dices className="w-3.5 h-3.5" /> Ngẫu nhiên
+            </button>
           </div>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[

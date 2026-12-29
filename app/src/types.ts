@@ -79,7 +79,9 @@ export interface BuiltinGame {
     | 'bowling3d'
     | 'whack3d'
     | 'basketball3d'
-    | 'fruitslice3d';
+    | 'fruitslice3d'
+    | 'flappy3d'
+    | 'crossy3d';
   title: string;
   subtitle: string;
   description: string;

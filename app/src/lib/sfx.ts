@@ -30,14 +30,14 @@ const BGM_SEQUENCE = [
 ];
 
 function startBgmLoop() {
-  if (bgmTimer !== null || typeof window === 'undefined' || mutedState || !bgmEnabled) return;
+  if (bgmTimer !== null || typeof window === 'undefined' || !bgmEnabled) return;
   bgmTimer = window.setInterval(() => {
-    if (mutedState || !bgmEnabled) return;
+    if (!bgmEnabled) return;
     const freq = BGM_SEQUENCE[bgmStep % BGM_SEQUENCE.length];
     bgmStep++;
-    playTone(freq, 0.42, 'sine', 0.022);
+    playTone(freq, 0.42, 'sine', 0.022, undefined, 0, true);
     if (bgmStep % 4 === 1) {
-      playTone(freq / 2, 0.9, 'triangle', 0.018);
+      playTone(freq / 2, 0.9, 'triangle', 0.018, undefined, 0, true);
     }
   }, 480);
 }
@@ -49,8 +49,8 @@ function stopBgmLoop() {
   }
 }
 
-function getCtx(): AudioContext | null {
-  if (mutedState || typeof window === 'undefined') return null;
+function getCtx(force = false): AudioContext | null {
+  if ((!force && mutedState) || typeof window === 'undefined') return null;
   try {
     const AudioContextClass =
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -71,9 +71,10 @@ function playTone(
   type: OscillatorType = 'sine',
   volume = 0.08,
   endFreq?: number,
-  delay = 0
+  delay = 0,
+  bypassMute = false
 ) {
-  const ctx = getCtx();
+  const ctx = getCtx(bypassMute);
   if (!ctx) return;
   try {
     const now = ctx.currentTime + delay;
@@ -101,25 +102,17 @@ export const sfx = {
     return mutedState;
   },
   isBgmEnabled(): boolean {
-    return bgmEnabled && !mutedState;
+    return bgmEnabled;
   },
   toggleBgm(): boolean {
     bgmEnabled = !bgmEnabled;
-    if (bgmEnabled && mutedState) {
-      mutedState = false;
-      try {
-        localStorage.setItem(MUTE_KEY, '0');
-      } catch {
-        // ignore
-      }
-    }
     try {
       localStorage.setItem(BGM_KEY, bgmEnabled ? '1' : '0');
     } catch {
       // ignore
     }
     if (bgmEnabled) {
-      playTone(440, 0.14, 'triangle', 0.06, 659.25);
+      playTone(440, 0.14, 'triangle', 0.05, 659.25, 0, true);
       startBgmLoop();
     } else {
       stopBgmLoop();
@@ -133,11 +126,8 @@ export const sfx = {
     } catch {
       // ignore
     }
-    if (mutedState) {
-      stopBgmLoop();
-    } else {
+    if (!mutedState) {
       playTone(580, 0.08, 'triangle', 0.08, 760);
-      if (bgmEnabled) startBgmLoop();
     }
     return mutedState;
   },

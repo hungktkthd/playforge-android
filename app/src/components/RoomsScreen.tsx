@@ -31,6 +31,8 @@ import { Bowling3DGame } from '../games/Bowling3DGame';
 import { Whack3DGame } from '../games/Whack3DGame';
 import { Basketball3DGame } from '../games/Basketball3DGame';
 import { FruitSlice3DGame } from '../games/FruitSlice3DGame';
+import { Flappy3DGame } from '../games/Flappy3DGame';
+import { Crossy3DGame } from '../games/Crossy3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -241,6 +243,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'whack3d',
                 'basketball3d',
                 'fruitslice3d',
+                'flappy3d',
+                'crossy3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -351,6 +355,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('fruitslice3d', 'Chém Hoa Quả 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'flappy3d' && (
+                      <Flappy3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('flappy3d', 'Bay Vượt Cổng 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'crossy3d' && (
+                      <Crossy3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('crossy3d', 'Vượt Đường 3D', sc)}
                       />
                     )}
                     {customTarget && (
