@@ -19,7 +19,8 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-8', gameId: 'custom-reflex-duel', gameName: 'Tap Blitz 20 Giây', playerName: 'FlashVN', avatar: '⚡', score: 1450, date: '2026-12-28T15:00:00.000Z' },
   { id: 'lb-9', gameId: 'racing3d', gameName: 'Đua Xe Neon 3D', playerName: 'TurboVN', avatar: '🏎️', score: 860, date: '2026-12-28T16:30:00.000Z' },
   { id: 'lb-10', gameId: 'stack3d', gameName: 'Xếp Tháp 3D', playerName: 'SkyBuilder', avatar: '🧱', score: 420, date: '2026-12-28T17:15:00.000Z' },
-  { id: 'lb-11', gameId: 'shooter3d', gameName: 'Bắn Thiên Thạch 3D', playerName: 'StarAce', avatar: '🚀', score: 950, date: '2026-12-28T18:00:00.000Z' }
+  { id: 'lb-11', gameId: 'shooter3d', gameName: 'Bắn Thiên Thạch 3D', playerName: 'StarAce', avatar: '🚀', score: 950, date: '2026-12-28T18:00:00.000Z' },
+  { id: 'lb-12', gameId: 'pong3d', gameName: 'Bóng Bàn Neon 3D', playerName: 'CyberPaddle', avatar: '🏓', score: 580, date: '2026-12-28T19:00:00.000Z' }
 ];
 
 function ensureStore() {
@@ -43,6 +44,18 @@ function ensureStore() {
     if (!Array.isArray(parsed.leaderboard)) parsed.leaderboard = DEFAULT_LEADERBOARD;
     if (!parsed.users || typeof parsed.users !== 'object') parsed.users = {};
     if (!parsed.progress || typeof parsed.progress !== 'object') parsed.progress = {};
+    // Backfill any newly added default leaderboard game seeds if absent
+    let backfilled = false;
+    for (const seed of DEFAULT_LEADERBOARD) {
+      if (!parsed.leaderboard.some((r) => r.gameId === seed.gameId)) {
+        parsed.leaderboard.push(seed);
+        backfilled = true;
+      }
+    }
+    if (backfilled) {
+      parsed.leaderboard.sort((a, b) => b.score - a.score);
+      fs.writeFileSync(STORE_PATH, JSON.stringify(parsed, null, 2), 'utf8');
+    }
     return parsed;
   } catch {
     const fallback = {
@@ -59,7 +72,9 @@ function ensureStore() {
 let state = ensureStore();
 
 function save() {
-  fs.writeFileSync(STORE_PATH, JSON.stringify(state, null, 2), 'utf8');
+  const tmpPath = `${STORE_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf8');
+  fs.renameSync(tmpPath, STORE_PATH);
 }
 
 function computeLevel(xp) {
@@ -79,6 +94,7 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.racing3d?.bestScore || 0) >= 150) badges.add('🏎️ Tay đua Neon 3D');
   if ((gamesMap.stack3d?.bestScore || 0) >= 100) badges.add('🧱 Kiến trúc sư 3D');
   if ((gamesMap.shooter3d?.bestScore || 0) >= 150) badges.add('🚀 Chiến binh Vũ trụ');
+  if ((gamesMap.pong3d?.bestScore || 0) >= 120) badges.add('🏓 Cao thủ Bóng Bàn 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 
@@ -291,6 +307,18 @@ export function mergeGuestProgress(userId, guestProgress) {
     prog.history.sort((a, b) => String(b.playedAt || '').localeCompare(String(a.playedAt || '')));
     prog.history = prog.history.slice(0, 30);
   }
+
+  // Keep accurate aggregate counters after merging guest progress
+  const totalGamePlays = Object.values(prog.games).reduce(
+    (sum, g) => sum + Number(g.playCount || 0),
+    0
+  );
+  const totalGameWins = Object.values(prog.games).reduce(
+    (sum, g) => sum + Number(g.wins || 0),
+    0
+  );
+  user.totalPlays = Math.max(user.totalPlays || 0, totalGamePlays, prog.history.length);
+  user.totalWins = Math.max(user.totalWins || 0, totalGameWins);
 
   recomputeBadges(user, prog);
   save();

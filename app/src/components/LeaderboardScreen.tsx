@@ -42,7 +42,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   const rest = entries.slice(3);
 
   return (
-    <div className="px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-5">
+    <div className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black text-white flex items-center gap-2">
@@ -102,7 +102,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                   {item.playerName}
                 </div>
                 <div className="text-[10px] text-slate-400 truncate w-full">{item.gameName}</div>
-                <div className="text-sm font-black text-cyan-400 mt-0.5">{item.score}</div>
+                <div className="text-sm font-black text-cyan-400 mt-0.5">{item.score} đ</div>
               </div>
             );
           })}

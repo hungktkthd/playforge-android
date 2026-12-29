@@ -58,8 +58,10 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
     hasSaved ? Number(savedCheckpoint.score || 0) : 0
   );
   const [soloOver, setSoloOver] = useState(false);
+  const [started, setStarted] = useState<boolean>(Boolean(isOnline || hasSaved));
+  const [speedMs, setSpeedMs] = useState<number>(135);
   const [paused, setPaused] = useState(hasSaved);
-  const pausedRef = useRef(hasSaved);
+  const pausedRef = useRef(hasSaved || (!isOnline && !hasSaved));
   const soloRef = useRef({
     body: (hasSaved
       ? savedCheckpoint.body.map((b: any) => ({ x: Number(b.x), y: Number(b.y) }))
@@ -153,10 +155,18 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       over: false,
     };
     pausedRef.current = false;
+    setStarted(true);
     setPaused(false);
     setSoloScore(0);
     setSoloOver(false);
     onSaveCheckpoint?.(null, '');
+  };
+
+  const startSolo = () => {
+    sfx.click();
+    pausedRef.current = false;
+    setStarted(true);
+    setPaused(false);
   };
 
   // Solo game simulation tick
@@ -209,10 +219,10 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       } else {
         st.body.pop();
       }
-    }, 135);
+    }, speedMs);
 
     return () => clearInterval(timer);
-  }, [isOnline]);
+  }, [isOnline, speedMs]);
 
   // 3D WebGL Arena
   useEffect(() => {
@@ -315,6 +325,35 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
     const foodMatPink = getColorMat('#fb7185', 0.8);
     const foodMatGold = getColorMat('#facc15', 0.95);
 
+    // Zero-GC reusable mesh pools
+    const MAX_SEGS = 160;
+    const MAX_HEADS = 4;
+    const MAX_FOODS = 8;
+    const segPool: THREE.Mesh[] = Array.from({ length: MAX_SEGS }, () => {
+      const m = new THREE.Mesh(segGeo, foodMatPink);
+      m.visible = false;
+      dynamicGroup.add(m);
+      return m;
+    });
+    const headPool: { mesh: THREE.Mesh; e1: THREE.Mesh; e2: THREE.Mesh }[] = Array.from(
+      { length: MAX_HEADS },
+      () => {
+        const m = new THREE.Mesh(headGeo, foodMatGold);
+        const e1 = new THREE.Mesh(eyeGeo, eyeMat);
+        const e2 = new THREE.Mesh(eyeGeo, eyeMat);
+        m.add(e1, e2);
+        m.visible = false;
+        dynamicGroup.add(m);
+        return { mesh: m, e1, e2 };
+      }
+    );
+    const foodPool: THREE.Mesh[] = Array.from({ length: MAX_FOODS }, () => {
+      const m = new THREE.Mesh(foodGeo, foodMatPink);
+      m.visible = false;
+      dynamicGroup.add(m);
+      return m;
+    });
+
     const particles: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
 
     const toWorld = (gx: number, gy: number) => ({
@@ -356,10 +395,10 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // Clear previous frame meshes (geometry & material are reused)
-      while (dynamicGroup.children.length > 0) {
-        dynamicGroup.remove(dynamicGroup.children[0]);
-      }
+      // Hide pools before updating (zero per-frame allocations!)
+      for (let i = 0; i < MAX_SEGS; i++) segPool[i].visible = false;
+      for (let i = 0; i < MAX_HEADS; i++) headPool[i].mesh.visible = false;
+      for (let i = 0; i < MAX_FOODS; i++) foodPool[i].visible = false;
 
       // Process burst queue
       while (burstQueueRef.current.length > 0) {
@@ -383,38 +422,43 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
         foodsToDraw.push(st.food);
       }
 
-      // Draw Foods
-      for (const f of foodsToDraw) {
+      // Draw Foods using pool
+      foodsToDraw.slice(0, MAX_FOODS).forEach((f, idx) => {
         const { x, z } = toWorld(f.x, f.y);
-        const orb = new THREE.Mesh(foodGeo, f.golden ? foodMatGold : foodMatPink);
+        const orb = foodPool[idx];
+        orb.material = f.golden ? foodMatGold : foodMatPink;
         orb.position.set(x, 0.55 + Math.sin(t * 5 + f.x) * 0.14, z);
         orb.rotation.y = t * 2.8;
         orb.rotation.x = t * 1.4;
-        dynamicGroup.add(orb);
-      }
+        orb.visible = true;
+      });
 
-      // Draw Snakes
-      for (const s of snakesToDraw) {
+      // Draw Snakes using pool
+      let segIdx = 0;
+      snakesToDraw.slice(0, MAX_HEADS).forEach((s, hIdx) => {
         const bodyMat = getColorMat(s.alive ? s.color : '#475569', s.alive ? 0.4 : 0.1);
         const headMat = getColorMat(s.alive ? '#00f0ff' : '#64748b', s.alive ? 0.75 : 0.1);
         s.body.forEach((seg, idx) => {
           const { x, z } = toWorld(seg.x, seg.y);
-          const mesh = new THREE.Mesh(idx === 0 ? headGeo : segGeo, idx === 0 ? headMat : bodyMat);
-          mesh.position.set(x, idx === 0 ? 0.4 : 0.33, z);
           if (idx === 0) {
+            const hp = headPool[hIdx];
+            hp.mesh.material = headMat;
+            hp.mesh.position.set(x, 0.4, z);
             const dx = s.dir === 'R' ? 0.25 : s.dir === 'L' ? -0.25 : 0;
             const dz = s.dir === 'D' ? 0.25 : s.dir === 'U' ? -0.25 : 0;
             const perpX = dz !== 0 ? 0.22 : 0;
             const perpZ = dx !== 0 ? 0.22 : 0;
-            const e1 = new THREE.Mesh(eyeGeo, eyeMat);
-            e1.position.set(dx + perpX, 0.26, dz + perpZ);
-            const e2 = new THREE.Mesh(eyeGeo, eyeMat);
-            e2.position.set(dx - perpX, 0.26, dz - perpZ);
-            mesh.add(e1, e2);
+            hp.e1.position.set(dx + perpX, 0.26, dz + perpZ);
+            hp.e2.position.set(dx - perpX, 0.26, dz - perpZ);
+            hp.mesh.visible = true;
+          } else if (segIdx < MAX_SEGS) {
+            const sm = segPool[segIdx++];
+            sm.material = bodyMat;
+            sm.position.set(x, 0.33, z);
+            sm.visible = true;
           }
-          dynamicGroup.add(mesh);
         });
-      }
+      });
 
       // Animate particles
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -456,8 +500,8 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       partGeo.dispose();
       matCache.forEach((m) => m.dispose());
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };
@@ -555,7 +599,7 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
                   className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300 flex items-center gap-1"
                 >
                   {paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                  {paused ? 'Tiếp' : 'Lưu'}
+                  {paused ? 'Tiếp' : 'Tạm dừng'}
                 </button>
               )}
               <button
@@ -599,7 +643,41 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
           <canvas ref={canvasRef} width={400} height={400} className="w-full h-full block" />
         )}
 
-        {!isOnline && paused && !soloOver && (
+        {!isOnline && !started && !soloOver && (
+          <div className="absolute inset-0 bg-slate-950/78 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center gap-3">
+            <div className="text-3xl">🐍</div>
+            <div className="text-lg font-black text-emerald-300">ĐẤU TRƯỜNG RẮN 3D</div>
+            <div className="flex gap-1.5">
+              {[
+                { label: 'Thư giãn', ms: 175 },
+                { label: 'Chuẩn', ms: 135 },
+                { label: 'Siêu tốc', ms: 95 },
+              ].map((opt) => (
+                <button
+                  key={opt.ms}
+                  type="button"
+                  onClick={() => setSpeedMs(opt.ms)}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border ${
+                    speedMs === opt.ms
+                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={startSolo}
+              className="btn-3d px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black flex items-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" /> BẮT ĐẦU CHƠI
+            </button>
+          </div>
+        )}
+
+        {!isOnline && started && paused && !soloOver && (
           <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center gap-3">
             <div className="text-lg font-black text-cyan-300">☁️ ĐÃ LƯU QUÁ TRÌNH CHƠI</div>
             <div className="text-xs text-slate-300">Điểm hiện tại: {soloScore} • Nhấn Tiếp tục để chơi tiếp</div>

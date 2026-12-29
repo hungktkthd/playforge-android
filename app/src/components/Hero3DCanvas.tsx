@@ -169,8 +169,8 @@ export const Hero3DCanvas: React.FC = () => {
       if (Array.isArray(grid.material)) grid.material.forEach((m) => m.dispose());
       else grid.material.dispose();
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };

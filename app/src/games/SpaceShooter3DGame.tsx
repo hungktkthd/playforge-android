@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Pause, Play, RotateCcw, Trophy, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Trophy, Zap } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
@@ -28,7 +28,8 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
   const [score, setScore] = useState<number>(() => (hasSaved ? Number(savedCheckpoint.score) : 0));
   const [wave, setWave] = useState<number>(() => (hasSaved ? Number(savedCheckpoint.wave || 1) : 1));
   const [lives, setLives] = useState<number>(() => (hasSaved ? Number(savedCheckpoint.lives || 3) : 3));
-  const [blastReady, setBlastReady] = useState(true);
+  const [blastSecs, setBlastSecs] = useState(0);
+  const [started, setStarted] = useState<boolean>(Boolean(inRoom || hasSaved));
   const [paused, setPaused] = useState(hasSaved);
   const [gameOver, setGameOver] = useState(false);
 
@@ -38,9 +39,18 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
     wave: hasSaved ? Number(savedCheckpoint.wave || 1) : 1,
     lives: hasSaved ? Number(savedCheckpoint.lives || 3) : 3,
     blastCd: 0,
+    started: Boolean(inRoom || hasSaved),
     paused: hasSaved,
     over: false,
   });
+
+  const startMission = () => {
+    sfx.click();
+    stateRef.current.started = true;
+    stateRef.current.paused = false;
+    setStarted(true);
+    setPaused(false);
+  };
 
   const fireWaveRef = useRef<() => void>(() => {});
   const resetRef = useRef<() => void>(() => {});
@@ -98,8 +108,8 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
     scene.fog = new THREE.FogExp2(0x040712, 0.015);
 
     const camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 140);
-    camera.position.set(0, 6.8, 10.5);
-    camera.lookAt(0, 0, -10);
+    camera.position.set(0, 7.6, 11.4);
+    camera.lookAt(0, 0, -9);
 
     scene.add(new THREE.AmbientLight(0x94a3b8, 0.75));
     const key = new THREE.DirectionalLight(0x00f0ff, 1.3);
@@ -143,7 +153,7 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
     shipLight.position.set(0, 0.4, 1.2);
     ship.add(shipLight);
 
-    ship.position.set(0, 0, 3.2);
+    ship.position.set(0, 0, 1.8);
     scene.add(ship);
 
     // Shared geometries/materials
@@ -188,9 +198,9 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
 
     fireWaveRef.current = () => {
       const st = stateRef.current;
-      if (st.paused || st.over || st.blastCd > 0) return;
-      st.blastCd = 240; // ~4 seconds cooldown
-      setBlastReady(false);
+      if (!st.started || st.paused || st.over || st.blastCd > 0) return;
+      st.blastCd = 240;
+      setBlastSecs(4);
       sfx.win();
       triggerHaptic('medium');
       for (let i = -3; i <= 3; i++) {
@@ -211,6 +221,7 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
         wave: 1,
         lives: 3,
         blastCd: 0,
+        started: true,
         paused: false,
         over: false,
       };
@@ -218,7 +229,8 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
       setScore(0);
       setWave(1);
       setLives(3);
-      setBlastReady(true);
+      setBlastSecs(0);
+      setStarted(true);
       setPaused(false);
       setGameOver(false);
       onSaveCheckpoint?.(null, '');
@@ -250,11 +262,11 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
       }
       posAttr.needsUpdate = true;
 
-      if (!st.paused && !st.over) {
+      if (st.started && !st.paused && !st.over) {
         tick++;
         if (st.blastCd > 0) {
           st.blastCd--;
-          if (st.blastCd === 0) setBlastReady(true);
+          if (st.blastCd % 60 === 0) setBlastSecs(Math.ceil(st.blastCd / 60));
         }
 
         const dx = st.targetX - ship.position.x;
@@ -413,8 +425,8 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
       healMat.dispose();
       shardGeo.dispose();
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };
@@ -446,7 +458,7 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
               className="pointer-events-auto glass-panel rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1"
             >
               {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              {paused ? 'Tiếp' : 'Lưu'}
+              {paused ? 'Tiếp' : 'Tạm dừng'}
             </button>
           )}
         </div>
@@ -462,21 +474,53 @@ export const SpaceShooter3DGame: React.FC<SpaceShooter3DGameProps> = ({
         }}
       />
 
-      {/* Bottom Super Blast Control */}
-      <div className="p-3 bg-slate-950/90 border-t border-violet-500/25 flex items-center justify-between gap-3">
-        <div className="text-[11px] text-slate-400">Kéo ngón tay trên màn hình để lái phi thuyền 3D</div>
+      {/* Bottom Steer + Super Blast Controls */}
+      <div className="p-2.5 bg-slate-950/90 border-t border-violet-500/25 flex items-center justify-between gap-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onPointerDown={() => (stateRef.current.targetX = Math.max(-4.5, stateRef.current.targetX - 1.15))}
+            className="btn-3d touch-btn px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onPointerDown={() => (stateRef.current.targetX = Math.min(4.5, stateRef.current.targetX + 1.15))}
+            className="btn-3d touch-btn px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-cyan-500/40 text-cyan-300"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
         <button
           type="button"
-          disabled={!blastReady}
+          disabled={blastSecs > 0}
           onClick={() => fireWaveRef.current()}
-          className="btn-3d touch-btn shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs flex items-center gap-1.5"
+          className="btn-3d touch-btn flex-1 max-w-[180px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5"
         >
           <Zap className="w-4 h-4 fill-current" />
-          {blastReady ? 'SIÊU ĐẠN' : 'Đang nạp...'}
+          {blastSecs === 0 ? 'SIÊU ĐẠN' : `Nạp ${blastSecs}s`}
         </button>
       </div>
 
-      {paused && !gameOver && (
+      {!started && !gameOver && (
+        <div className="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="text-4xl">🚀</div>
+          <h2 className="text-xl font-black text-white glow-text-3d">BẮN THIÊN THẠCH 3D</h2>
+          <p className="text-xs text-slate-300 max-w-xs leading-relaxed">
+            Kéo tay hoặc bấm ◀/▶ để né & bắn tự động. Gom orb xanh lá hồi máu & tung SIÊU ĐẠN càn quét!
+          </p>
+          <button
+            type="button"
+            onClick={startMission}
+            className="btn-3d px-7 py-3 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-500 text-white font-black text-sm flex items-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" /> XUẤT KÍCH
+          </button>
+        </div>
+      )}
+
+      {started && paused && !gameOver && (
         <div className="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-6 text-center">
           <div className="text-xl font-black text-cyan-300">☁️ ĐÃ LƯU TRẬN CHIẾN</div>
           <p className="text-xs text-slate-300">

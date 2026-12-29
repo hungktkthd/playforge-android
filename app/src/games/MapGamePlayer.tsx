@@ -80,6 +80,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
   const [webglFailed, setWebglFailed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mount3DRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [coinsLeft, setCoinsLeft] = useState(0);
   const [score, setScore] = useState(0);
@@ -475,8 +476,8 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       heroGeo.dispose();
       heroMat.dispose();
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };
@@ -546,23 +547,53 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
   return (
     <div className="flex flex-col h-full w-full items-center justify-between px-3 py-2 gap-2.5">
       <div className="w-full max-w-[480px] glass-panel rounded-2xl px-3 py-2 flex items-center justify-between text-xs font-bold gap-2">
-        <span className="truncate max-w-[140px] text-white">{title}</span>
+        <span className="truncate max-w-[125px] text-white">{title}</span>
         <span className="text-amber-400">🪙 {coinsLeft}</span>
         <span className="text-cyan-400 font-black">{score} đ</span>
-        <button
-          type="button"
-          onClick={() => {
-            sfx.click();
-            setViewMode((m) => (m === '3d' ? '2d' : '3d'));
-          }}
-          className="px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-black text-cyan-200 flex items-center gap-1"
-        >
-          {viewMode === '3d' ? <Grid2x2 className="w-3 h-3" /> : <Box className="w-3 h-3" />}
-          {viewMode === '3d' ? '2D' : '3D'}
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            title="Chơi lại từ đầu"
+            onClick={() => {
+              sfx.click();
+              initGame(false);
+            }}
+            className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.click();
+              setViewMode((m) => (m === '3d' ? '2d' : '3d'));
+            }}
+            className="px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-black text-cyan-200 flex items-center gap-1"
+          >
+            {viewMode === '3d' ? <Grid2x2 className="w-3 h-3" /> : <Box className="w-3 h-3" />}
+            {viewMode === '3d' ? '2D' : '3D'}
+          </button>
+        </div>
       </div>
 
-      <div className="relative w-full max-w-[480px] aspect-[15/11] rounded-2xl overflow-hidden border border-cyan-500/40 bg-slate-950 shadow-[0_0_26px_rgba(0,240,255,0.14)]">
+      <div
+        className="relative w-full max-w-[480px] aspect-[15/11] rounded-2xl overflow-hidden border border-cyan-500/40 bg-slate-950 shadow-[0_0_26px_rgba(0,240,255,0.14)] touch-none"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touchStartRef.current = { x: t.clientX, y: t.clientY };
+        }}
+        onTouchEnd={(e) => {
+          if (!touchStartRef.current) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - touchStartRef.current.x;
+          const dy = t.clientY - touchStartRef.current.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
+            if (Math.abs(dx) > Math.abs(dy)) movePlayer(dx > 0 ? 1 : -1, 0);
+            else movePlayer(0, dy > 0 ? 1 : -1);
+          }
+          touchStartRef.current = null;
+        }}
+      >
         {viewMode === '3d' && !webglFailed ? (
           <div ref={mount3DRef} className="w-full h-full" />
         ) : (

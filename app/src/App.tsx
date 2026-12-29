@@ -72,6 +72,7 @@ import { SnakeGame } from './games/SnakeGame';
 import { Racing3DGame } from './games/Racing3DGame';
 import { Stack3DGame } from './games/Stack3DGame';
 import { SpaceShooter3DGame } from './games/SpaceShooter3DGame';
+import { Pong3DGame } from './games/Pong3DGame';
 import { CustomGameRunner } from './games/CustomGameRunner';
 
 type ActivePlaySession =
@@ -87,6 +88,7 @@ export default function App() {
   const [progress, setProgress] = useState<UserProgressStore>(() => loadLocalProgress());
   const [socket, setSocket] = useState(() => getSocket());
   const [connected, setConnected] = useState(false);
+  const [showOfflineBanner, setShowOfflineBanner] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState(1);
   const [publicRooms, setPublicRooms] = useState<RoomSummary[]>([]);
   const [activeRoom, setActiveRoom] = useState<RoomFull | null>(null);
@@ -97,6 +99,7 @@ export default function App() {
   const [lbRefresh, setLbRefresh] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => sfx.isMuted());
+  const pendingJoinCodeRef = React.useRef<string | null>(null);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -109,8 +112,17 @@ export default function App() {
   }, [notify]);
 
   useEffect(() => {
+    if (connected) {
+      setShowOfflineBanner(false);
+      return;
+    }
+    const id = setTimeout(() => setShowOfflineBanner(true), 2500);
+    return () => clearTimeout(id);
+  }, [connected]);
+
+  useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
+    const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -196,6 +208,12 @@ export default function App() {
         const params = new URLSearchParams(window.location.search);
         const token = params.get('authToken');
         const authError = params.get('authError');
+        const joinRoom = params.get('joinRoom');
+        if (joinRoom) {
+          pendingJoinCodeRef.current = joinRoom.trim().toUpperCase();
+          setTab('rooms');
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
         if (token) {
           window.history.replaceState({}, document.title, window.location.pathname);
           completeAuthWithToken(token, true);
@@ -276,6 +294,23 @@ export default function App() {
       setConnected(true);
       socket.emit('lobby:get');
       loadInitialData();
+      if (pendingJoinCodeRef.current) {
+        const code = pendingJoinCodeRef.current;
+        pendingJoinCodeRef.current = null;
+        socket.emit(
+          'room:join',
+          { code, playerName: profile.name, avatar: profile.avatar },
+          (res: { ok: boolean; room?: RoomFull; error?: string }) => {
+            if (res?.ok && res.room) {
+              setActiveRoom(res.room);
+              setTab('rooms');
+              notify(`Đã tự động vào phòng ${res.room.code}!`);
+            } else {
+              notify(res?.error || `Không thể vào phòng ${code}.`);
+            }
+          }
+        );
+      }
     };
     const onDisconnect = () => setConnected(false);
     const onLobby = (data: { onlineUsers: number; rooms: RoomSummary[] }) => {
@@ -389,10 +424,12 @@ export default function App() {
   const handleSignOut = () => {
     setAuthToken(null);
     setIsSignedIn(false);
+    // Keep player's local saved cards intact when reverting to Guest mode
+    const localSaved = loadLocalProgress();
     const guestProfile: PlayerProfile = {
       id: 'player-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       name: `Gamer${Math.floor(100 + Math.random() * 900)}`,
-      avatar: '🎮',
+      avatar: profile.avatar || '🎮',
       provider: 'guest',
       xp: 0,
       level: 1,
@@ -402,10 +439,8 @@ export default function App() {
     };
     setProfile(guestProfile);
     saveProfile(guestProfile);
-    const emptyProg: UserProgressStore = { games: {}, history: [] };
-    setProgress(emptyProg);
-    saveLocalProgress(emptyProg);
-    notify('Đã đăng xuất khỏi tài khoản Google.');
+    setProgress(localSaved);
+    notify('Đã đăng xuất tài khoản Google (bản lưu máy vẫn được giữ nguyên).');
   };
 
   const handleUpdateProfile = async (next: PlayerProfile) => {
@@ -596,8 +631,27 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full text-slate-100 flex flex-col">
+      {/* Subtle Offline / Reconnecting Banner (only after 2.5s delay) */}
+      {showOfflineBanner && !connected && (
+        <div className="bg-amber-500/15 border-b border-amber-400/35 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-200 safe-top">
+          <span className="truncate font-semibold">
+            Chế độ Ngoại tuyến — 7 game 3D chơi đơn vẫn chạy mượt
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!socket.connected) socket.connect();
+              loadInitialData();
+            }}
+            className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px]"
+          >
+            Kết nối lại
+          </button>
+        </div>
+      )}
+
       {/* Main Scrollable Area */}
-      <main className="flex-1 safe-top overflow-y-auto">
+      <main className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top'}`}>
         {tab === 'hub' && (
           <HubScreen
             profile={profile}
@@ -687,24 +741,25 @@ export default function App() {
 
       {/* Fullscreen Solo 3D Game Player Modal */}
       {activePlay && (
-        <div className="fixed inset-0 z-40 bg-[#070A14] flex flex-col">
-          <div className="safe-top px-3 py-2.5 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div className="fixed inset-0 z-50 bg-[#070A14] flex flex-col">
+          <div className="safe-top px-2.5 py-2 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => {
                 sfx.click();
                 setActivePlay(null);
               }}
-              className="touch-btn px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5"
+              className="touch-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1"
             >
-              <ArrowLeft className="w-4 h-4" /> Quay lại
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Quay lại</span>
             </button>
-            <div className="min-w-0 flex-1 text-center">
+            <div className="min-w-0 flex-1 text-center px-1">
               <div className="text-xs sm:text-sm font-black text-white truncate">
                 {activePlay.game.icon} {activePlay.game.title}
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleToggleSfx}
@@ -736,7 +791,14 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto relative">
+          <div
+            className={`flex-1 relative ${
+              activePlay.kind === 'builtin' &&
+              ['racing3d', 'stack3d', 'shooter3d', 'pong3d'].includes(activePlay.game.id)
+                ? 'overflow-hidden'
+                : 'overflow-y-auto'
+            }`}
+          >
             {activePlay.kind === 'builtin' && activePlay.game.id === 'caro' && (
               <CaroGame
                 profile={profile}
@@ -839,6 +901,22 @@ export default function App() {
                 onSubmitScore={(sc) => handleSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc, '🚀')}
               />
             )}
+            {activePlay.kind === 'builtin' && activePlay.game.id === 'pong3d' && (
+              <Pong3DGame
+                profile={profile}
+                savedCheckpoint={progress.games?.pong3d?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('pong3d', {
+                    gameTitle: 'Bóng Bàn Neon 3D',
+                    gameIcon: '🏓',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('pong3d', 'Bóng Bàn Neon 3D', sc, '🏓')}
+              />
+            )}
             {activePlay.kind === 'custom' && (
               <CustomGameRunner
                 game={activePlay.game}
@@ -870,48 +948,50 @@ export default function App() {
         </div>
       )}
 
-      {/* Toast Notification */}
+      {/* Toast Notification (positioned cleanly above bottom nav, never blocks clicks!) */}
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-200 shadow-2xl max-w-[90vw] text-center">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none px-4 py-2 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-200 shadow-2xl max-w-[90vw] text-center whitespace-nowrap overflow-hidden text-ellipsis">
           {toast}
         </div>
       )}
 
-      {/* Native-Style Android Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90 safe-bottom">
-        <div className="max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
-          {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
-            const active = tab === key;
-            const showDot = key === 'rooms' && Boolean(activeRoom);
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  sfx.click();
-                  setTab(key);
-                }}
-                className={`touch-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
-                  active ? 'text-cyan-400' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <div
-                  className={`p-1.5 rounded-xl transition ${
-                    active ? 'bg-cyan-500/15 shadow-[0_0_16px_rgba(0,240,255,0.2)]' : ''
+      {/* Native-Style Android Bottom Navigation Bar (hidden during fullscreen solo gameplay!) */}
+      {!activePlay && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 pointer-events-none safe-bottom">
+          <div className="pointer-events-auto max-w-xl mx-auto md:mb-2 bg-[#0B0F1E]/95 backdrop-blur-xl border-t md:border md:rounded-2xl border-slate-800/90 shadow-2xl grid grid-cols-5 px-1 pt-1.5 pb-1">
+            {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+              const active = tab === key;
+              const showDot = key === 'rooms' && Boolean(activeRoom);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    sfx.click();
+                    setTab(key);
+                  }}
+                  className={`touch-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                    active ? 'text-cyan-400' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-bold mt-0.5">{label}</span>
-                {showDot && (
-                  <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+                  <div
+                    className={`p-1.5 rounded-xl transition ${
+                      active ? 'bg-cyan-500/15 shadow-[0_0_16px_rgba(0,240,255,0.2)]' : ''
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-bold mt-0.5">{label}</span>
+                  {showDot && (
+                    <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

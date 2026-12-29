@@ -110,7 +110,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   }, [customGames, query, filter]);
 
   return (
-    <div className="px-4 pt-3 pb-28 space-y-6 max-w-2xl mx-auto">
+    <div className="px-4 pt-3 pb-28 space-y-6 max-w-5xl mx-auto">
       {/* Top Account & Sound Strip */}
       <div className="flex items-center justify-between gap-2">
         <button
@@ -188,12 +188,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <Hero3DCanvas />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#090B14]/88 via-[#090B14]/55 to-transparent z-[1] pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#060812]/95 via-[#090B14]/80 to-[#090B14]/35 z-[1] pointer-events-none" />
 
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/75 border border-cyan-500/30 text-[11px] font-bold backdrop-blur-md">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-cyan-500/30 text-[10px] font-bold backdrop-blur-md">
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-2 h-2 rounded-full shrink-0 ${
                 connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
               }`}
             />
@@ -206,29 +206,29 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </span>
         </div>
 
-        <div className="relative z-10 max-w-[82%]">
+        <div className="relative z-10 max-w-[92%]">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight glow-text-3d">
-            PlayForge <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-violet-400">3D Hub</span>
+            PlayForge <span className="text-cyan-300">3D Hub</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-200/90 mt-1.5 leading-relaxed">
-            6 game 3D WebGL chơi mượt trên 4G & Wi-Fi, tự tạo map/game 3D và lưu tiến trình Cloud.
+            7 game 3D WebGL chơi mượt trên 4G & Wi-Fi, tự tạo map/game 3D và lưu tiến trình Cloud.
           </p>
         </div>
 
-        <div className="relative z-10 flex gap-2.5 mt-4">
+        <div className="relative z-10 grid grid-cols-2 gap-2.5 mt-4">
           <button
             type="button"
             onClick={onOpenRooms}
-            className="touch-btn btn-3d flex-1 py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5"
+            className="touch-btn btn-3d py-2.5 px-2.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5"
           >
-            <Users className="w-4 h-4" /> Phòng Online
+            <Users className="w-4 h-4 shrink-0" /> Phòng Online
           </button>
           <button
             type="button"
             onClick={onOpenStudio}
-            className="touch-btn btn-3d flex-1 py-2.5 px-3.5 rounded-2xl bg-slate-900/90 border border-violet-400/60 text-violet-100 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+            className="touch-btn btn-3d py-2.5 px-2.5 rounded-2xl bg-slate-900/90 border border-violet-400/60 text-violet-100 font-extrabold text-xs flex items-center justify-center gap-1.5"
           >
-            <PlusCircle className="w-4 h-4 text-violet-300" /> Tạo Game 3D
+            <PlusCircle className="w-4 h-4 text-violet-300 shrink-0" /> Tạo Game 3D
           </button>
         </div>
       </div>
@@ -280,15 +280,18 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </section>
       )}
 
-      {/* 6 Built-in 3D Games */}
+      {/* 7 Built-in 3D Games */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-black flex items-center gap-2 text-white">
-            <Flame className="w-5 h-5 text-amber-400" /> Game 3D Nổi Bật ({BUILTIN_GAMES.length})
-          </h2>
-          <div className="flex gap-1">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-black flex items-center gap-2 text-white">
+              <Flame className="w-5 h-5 text-amber-400" /> Game 3D Nổi Bật ({BUILTIN_GAMES.length})
+            </h2>
+            <span className="text-[11px] font-bold text-cyan-300">WebGL 60FPS</span>
+          </div>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[
-              { key: 'all', label: 'Tất cả' },
+              { key: 'all', label: `Tất cả ${BUILTIN_GAMES.length} Game 3D` },
               { key: 'action', label: 'Đua & Hành động' },
               { key: 'brain', label: 'Trí tuệ' },
             ].map((c) => (
@@ -296,10 +299,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 key={c.key}
                 type="button"
                 onClick={() => setBuiltinCat(c.key as 'all' | 'action' | 'brain')}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                   builtinCat === c.key
                     ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                    : 'bg-slate-900/70 border-slate-800 text-slate-400'
+                    : 'bg-slate-900/75 border-slate-800 text-slate-400'
                 }`}
               >
                 {c.label}
@@ -308,7 +311,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {filteredBuiltin.map((game) => {
             const saved = progress.games?.[game.id];
             return (
@@ -433,7 +436,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {filteredCustom.map((game) => {
               const saved = progress.games?.[game.id];
               return (

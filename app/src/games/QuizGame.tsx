@@ -142,8 +142,8 @@ const QuizStage3D: React.FC<{ mood: 'idle' | 'correct' | 'wrong' | 'win' }> = ({
       ringGeo2.dispose();
       ringMat2.dispose();
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };

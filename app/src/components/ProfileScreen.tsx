@@ -70,6 +70,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [avatarInput, setAvatarInput] = useState(profile.avatar);
   const [serverInput, setServerInput] = useState(getServerUrl());
   const [testing, setTesting] = useState(false);
+  const [pingMs, setPingMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const measure = async () => {
+      const start = performance.now();
+      try {
+        await fetchHealth(getServerUrl());
+        if (alive) setPingMs(Math.round(performance.now() - start));
+      } catch {
+        if (alive) setPingMs(null);
+      }
+    };
+    measure();
+    return () => {
+      alive = false;
+    };
+  }, [connected]);
 
   // Quick Gmail sync form (shown when GOOGLE_CLIENT_ID is not yet configured on server)
   const [showQuickForm, setShowQuickForm] = useState(false);
@@ -85,6 +103,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const myGames = customGames.filter((g) => g.authorId === profile.id);
   const savedGames = Object.values(progress.games || {}).sort((a, b) =>
     String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+  );
+  const computedTotalPlays = Math.max(
+    profile.totalPlays || 0,
+    progress.history?.length || 0,
+    savedGames.reduce((sum, g) => sum + Math.max(1, g.playCount || 0), 0)
+  );
+  const computedTotalWins = Math.max(
+    profile.totalWins || 0,
+    savedGames.reduce((sum, g) => sum + (g.wins || 0), 0)
   );
   const xp = profile.xp || 0;
   const level = profile.level || Math.floor(xp / 250) + 1;
@@ -130,12 +157,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     try {
       const saved = setServerUrl(raw);
       setServerInput(saved);
+      const t0 = performance.now();
       await fetchHealth(saved);
+      const ms = Math.round(performance.now() - t0);
+      setPingMs(ms);
       onServerUrlChanged(saved);
-      onNotify(`Kết nối thành công tới ${saved}`);
+      onNotify(`Kết nối thành công tới ${saved} (${ms} ms)`);
     } catch {
       const saved = setServerUrl(raw);
       setServerInput(saved);
+      setPingMs(null);
       onServerUrlChanged(saved);
       onNotify('Đã lưu địa chỉ server, nhưng hiện chưa ping được.');
     } finally {
@@ -216,11 +247,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <div className="text-[10px] text-slate-400 font-bold">Game đã lưu</div>
               </div>
               <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-2.5">
-                <div className="text-lg font-black text-cyan-400">{profile.totalPlays || 0}</div>
+                <div className="text-lg font-black text-cyan-400">{computedTotalPlays}</div>
                 <div className="text-[10px] text-slate-400 font-bold">Lượt chơi</div>
               </div>
               <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-2.5">
-                <div className="text-lg font-black text-amber-400">{profile.totalWins || 0}</div>
+                <div className="text-lg font-black text-amber-400">{computedTotalWins}</div>
                 <div className="text-[10px] text-slate-400 font-bold">Chiến thắng</div>
               </div>
             </div>
@@ -527,7 +558,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             }`}
           >
             {connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-            {connected ? 'Đã kết nối' : 'Mất kết nối'}
+            {connected ? (pingMs !== null ? `Online • ${pingMs}ms` : 'Đã kết nối') : 'Mất kết nối'}
           </span>
         </div>
 

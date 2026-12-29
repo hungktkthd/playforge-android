@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -21,6 +21,7 @@ import { SnakeGame } from '../games/SnakeGame';
 import { Racing3DGame } from '../games/Racing3DGame';
 import { Stack3DGame } from '../games/Stack3DGame';
 import { SpaceShooter3DGame } from '../games/SpaceShooter3DGame';
+import { Pong3DGame } from '../games/Pong3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -63,7 +64,13 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   const [isPublic, setIsPublic] = useState(true);
   const [chatText, setChatText] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [raceNow, setRaceNow] = useState(Date.now());
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [activeRoom?.messages?.length]);
 
   useEffect(() => {
     if (activeRoom?.gameState?.type !== 'custom-race') return;
@@ -86,6 +93,15 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
       setCopied(true);
       onNotify(`Đã sao chép mã phòng: ${activeRoom.code}`);
       setTimeout(() => setCopied(false), 1800);
+    };
+
+    const copyInviteLink = () => {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const link = `${origin}/?joinRoom=${activeRoom.code}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      setCopiedLink(true);
+      onNotify(`Đã sao chép link mời phòng ${activeRoom.code}!`);
+      setTimeout(() => setCopiedLink(false), 1800);
     };
 
     const handleStart = () => {
@@ -179,7 +195,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
               const isBuiltinRace =
                 activeRoom.gameId === 'racing3d' ||
                 activeRoom.gameId === 'stack3d' ||
-                activeRoom.gameId === 'shooter3d';
+                activeRoom.gameId === 'shooter3d' ||
+                activeRoom.gameId === 'pong3d';
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
                 <div className="flex flex-col h-full">
@@ -225,6 +242,14 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'pong3d' && (
+                      <Pong3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('pong3d', 'Bóng Bàn Neon 3D', sc)}
                       />
                     )}
                     {customTarget && (
@@ -297,7 +322,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center justify-between bg-slate-950/80 rounded-2xl px-4 py-3 border border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 rounded-2xl px-4 py-3 border border-slate-800">
             <div>
               <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
                 Mã mời bạn bè
@@ -306,14 +331,24 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 {activeRoom.code}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={copyCode}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1.5"
-            >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              {copied ? 'Đã copy' : 'Sao chép'}
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={copyCode}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Đã copy' : 'Mã'}
+              </button>
+              <button
+                type="button"
+                onClick={copyInviteLink}
+                className="px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-xs font-bold text-cyan-200 flex items-center gap-1"
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedLink ? 'Đã copy' : 'Link mời'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -360,7 +395,12 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
             ))}
           </div>
 
-          <div className="pt-2 flex gap-2">
+          <div className="pt-2 space-y-2">
+            {activeRoom.gameId === 'caro' && activeRoom.players.length < 2 && (
+              <div className="text-center text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
+                Cần thêm 1 người nữa (1/2) — Gửi link mời hoặc mã phòng cho bạn bè!
+              </div>
+            )}
             {isHost ? (
               <button
                 type="button"
@@ -404,6 +444,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 <span>{m.text}</span>
               </div>
             ))}
+            <div ref={chatEndRef} />
           </div>
           <form onSubmit={sendChat} className="flex gap-2">
             <input
@@ -427,7 +468,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
   // ROOMS BROWSER VIEW
   return (
-    <div className="px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-5">
+    <div className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black text-white">Phòng Chơi Online</h1>
@@ -542,8 +583,14 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
       {/* Create Room Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-          <div className="w-full max-w-md bg-[#11172A] border border-cyan-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3"
+          onClick={() => setShowCreate(false)}
+        >
+          <div
+            className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#11172A] border border-cyan-500/40 rounded-3xl p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-white">Tạo Phòng Chơi Online</h3>
               <button

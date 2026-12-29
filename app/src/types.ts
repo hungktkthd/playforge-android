@@ -65,7 +65,7 @@ export interface SaveProgressPayload {
 }
 
 export interface BuiltinGame {
-  id: 'caro' | 'quiz' | 'snake' | 'racing3d' | 'stack3d' | 'shooter3d';
+  id: 'caro' | 'quiz' | 'snake' | 'racing3d' | 'stack3d' | 'shooter3d' | 'pong3d';
   title: string;
   subtitle: string;
   description: string;

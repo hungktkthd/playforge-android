@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Bot, Box, Camera, Grid2x2, RotateCcw, Trophy, Users } from 'lucide-react';
+import { Bot, Box, Camera, Grid2x2, RotateCcw, Trophy, Undo2, Users } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
@@ -159,6 +159,9 @@ export const CaroGame: React.FC<CaroGameProps> = ({
   const [localMoves, setLocalMoves] = useState<number>(() =>
     hasValidCheckpoint ? Number(savedCheckpoint.moves || 0) : 0
   );
+  const [undoStack, setUndoStack] = useState<
+    { board: (string | null)[][]; lastMove: [number, number] | null; moves: number }[]
+  >([]);
   const [restoredNotice, setRestoredNotice] = useState(hasValidCheckpoint);
 
   const onlineState = isOnline ? room!.gameState : null;
@@ -187,8 +190,24 @@ export const CaroGame: React.FC<CaroGameProps> = ({
     setLocalWinner(null);
     setLocalWinCells([]);
     setLocalMoves(0);
+    setUndoStack([]);
     setRestoredNotice(false);
     onSaveCheckpoint?.(null, '');
+  };
+
+  const handleUndo = () => {
+    if (isOnline || localWinner || localTurn !== 'X' || undoStack.length === 0) return;
+    sfx.click();
+    const prev = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setLocalBoard(prev.board);
+    setLocalLastMove(prev.lastMove);
+    setLocalMoves(prev.moves);
+    setLocalTurn('X');
+    onSaveCheckpoint?.(
+      prev.moves > 0 ? { board: prev.board, lastMove: prev.lastMove, moves: prev.moves } : null,
+      prev.moves > 0 ? `Đang đánh ${prev.moves} nước (vs AI)` : ''
+    );
   };
 
   const handleCellTap = (r: number, c: number) => {
@@ -201,6 +220,11 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       socket.emit('caro:move', { r, c });
       return;
     }
+
+    setUndoStack((stack) => [
+      ...stack.slice(-10),
+      { board: localBoard.map((row) => [...row]), lastMove: localLastMove, moves: localMoves },
+    ]);
 
     const next = localBoard.map((row) => [...row]);
     next[r][c] = 'X';
@@ -545,8 +569,8 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       winBeamMat.dispose();
       winBeamGeo?.dispose();
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };
@@ -570,7 +594,7 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       : null;
 
   return (
-    <div className="flex flex-col h-full w-full items-center justify-between gap-2.5 px-2 py-2">
+    <div className="flex flex-col h-full w-full items-center justify-start gap-2.5 px-2.5 py-2.5">
       {/* Players Status Bar */}
       <div className="w-full max-w-[460px] glass-panel rounded-2xl p-2.5 flex items-center justify-between gap-2">
         {isOnline ? (
@@ -724,15 +748,25 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       )}
 
       {/* Footer Actions */}
-      <div className="w-full max-w-[460px] flex justify-center">
+      <div className="w-full max-w-[460px] flex items-center justify-center gap-2">
         {!isOnline ? (
-          <button
-            type="button"
-            onClick={resetSolo}
-            className="btn-3d flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-100 border border-slate-600"
-          >
-            <RotateCcw className="w-4 h-4" /> Ván mới với Bot AI
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={undoStack.length === 0 || Boolean(localWinner) || localTurn !== 'X'}
+              onClick={handleUndo}
+              className="btn-3d flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 disabled:opacity-40 text-xs font-bold text-cyan-200 border border-slate-700"
+            >
+              <Undo2 className="w-4 h-4" /> Đi lại
+            </button>
+            <button
+              type="button"
+              onClick={resetSolo}
+              className="btn-3d flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 border border-slate-600"
+            >
+              <RotateCcw className="w-4 h-4" /> Ván mới AI
+            </button>
+          </>
         ) : (
           (onlineWinnerPlayer || onlineState.isDraw) &&
           room!.hostId === socket.id && (

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Flame, RotateCcw, Trophy } from 'lucide-react';
+import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
@@ -33,11 +33,13 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
   const [score, setScore] = useState(startScore);
   const [combo, setCombo] = useState(0);
   const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [perfectFlash, setPerfectFlash] = useState(false);
 
   const dropRef = useRef<() => void>(() => {});
   const resetRef = useRef<() => void>(() => {});
+  const togglePauseRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,7 +108,9 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     let axis: 'x' | 'z' = 'x';
     let dirSign = 1;
     let running = false;
+    let isPaused = false;
     let over = false;
+    let lastDropAt = 0;
     let targetCamY = 8.5;
 
     const addBox = (x: number, y: number, z: number, bw: number, bd: number, lvl: number) => {
@@ -187,10 +191,15 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     };
 
     const dropBlock = () => {
+      const nowMs = performance.now();
+      if (nowMs - lastDropAt < 160) return;
+      lastDropAt = nowMs;
+
       if (over) {
         resetRef.current();
         return;
       }
+      if (isPaused) return;
       if (!running) {
         running = true;
         setStarted(true);
@@ -299,10 +308,26 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     };
 
     dropRef.current = dropBlock;
+    togglePauseRef.current = () => {
+      if (!running || over || inRoom) return;
+      sfx.click();
+      isPaused = !isPaused;
+      setPaused(isPaused);
+      if (isPaused) {
+        const placed = Math.max(0, layerCount - 1);
+        onSaveCheckpoint?.(
+          { layers: placed, score: curScore },
+          placed > 0 ? `Tháp cao ${placed} tầng • ${curScore} đ` : `Đang chuẩn bị xếp • ${curScore} đ`,
+          { score: curScore }
+        );
+      }
+    };
     resetRef.current = () => {
       sfx.click();
       buildTower(0, 0);
       running = true;
+      isPaused = false;
+      setPaused(false);
       setStarted(true);
       onSaveCheckpoint?.(null, '');
     };
@@ -323,7 +348,7 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     const animate = () => {
       raf = requestAnimationFrame(animate);
 
-      if (running && activeMesh && !over) {
+      if (running && !isPaused && activeMesh && !over) {
         const spd = Math.min(0.16, 0.068 + layerCount * 0.0022);
         if (axis === 'x') {
           activeMesh.position.x += spd * dirSign;
@@ -377,9 +402,26 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      while (stackGroup.children.length > 0) {
+        const ch = stackGroup.children[0] as THREE.Mesh;
+        ch.geometry?.dispose();
+        if (Array.isArray(ch.material)) ch.material.forEach((m) => m.dispose());
+        else (ch.material as THREE.Material)?.dispose();
+        stackGroup.remove(ch);
+      }
+      debris.forEach((d) => {
+        d.mesh.geometry?.dispose();
+        (d.mesh.material as THREE.Material)?.dispose();
+        scene.remove(d.mesh);
+      });
+      ripples.forEach((r) => {
+        r.mesh.geometry?.dispose();
+        (r.mesh.material as THREE.Material)?.dispose();
+        scene.remove(r.mesh);
+      });
       if (renderer) {
+        renderer.domElement.style.display = 'none';
         renderer.dispose();
-        renderer.forceContextLoss();
         renderer.domElement.remove();
       }
     };
@@ -391,16 +433,50 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
       onPointerDown={() => dropRef.current()}
     >
       {/* HUD */}
-      <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between pointer-events-none">
+      <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
         <div className="glass-panel rounded-xl px-3.5 py-1.5 text-sm font-black text-white">
           🧱 Tầng {layers} • <span className="text-cyan-300">{score} đ</span>
         </div>
-        {combo >= 2 && (
-          <div className="px-3 py-1 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5" /> PERFECT x{combo}
-          </div>
-        )}
+        <div className="flex items-center gap-1.5">
+          {combo >= 2 && (
+            <div className="px-2.5 py-1 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center gap-1">
+              <Flame className="w-3.5 h-3.5" /> x{combo}
+            </div>
+          )}
+          {!inRoom && started && !gameOver && (
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                togglePauseRef.current();
+              }}
+              className="pointer-events-auto glass-panel rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1"
+            >
+              {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              {paused ? 'Tiếp' : 'Tạm dừng'}
+            </button>
+          )}
+        </div>
       </div>
+
+      {paused && !gameOver && (
+        <div
+          className="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-6 text-center"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="text-xl font-black text-cyan-300">☁️ ĐÃ LƯU THÁP 3D</div>
+          <div className="text-xs text-slate-300">
+            Tầng {layers} • {score} đ
+          </div>
+          <button
+            type="button"
+            onClick={() => togglePauseRef.current()}
+            className="btn-3d px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white font-black flex items-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" /> Xếp tiếp
+          </button>
+        </div>
+      )}
 
       {perfectFlash && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-lg font-black text-cyan-300 glow-text-3d animate-bounce">

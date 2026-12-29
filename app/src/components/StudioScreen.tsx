@@ -34,7 +34,7 @@ const TILE_PALETTE = [
   { id: 3, label: 'Cổng đích', color: '#A855F7', icon: '🟣' },
   { id: 4, label: 'Xu vàng', color: '#FACC15', icon: '🪙' },
   { id: 5, label: 'Dung nham', color: '#EF4444', icon: '🔥' },
-  { id: 6, label: 'Robot tuần', color: '#FB7185', icon: '🤖' },
+  { id: 6, label: 'Robot', color: '#FB7185', icon: '🤖' },
 ];
 
 const ICON_CHOICES = ['🎮', '🚀', '🌋', '⚡', '☄️', '💎', '👾', '🧱', '🏆', '🐉'];
@@ -162,11 +162,49 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
     createdAt: new Date().toISOString(),
   });
 
+  const validateMap = (): boolean => {
+    if (mode !== 'map') return true;
+    let hasSpawn = false;
+    let hasExit = false;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r]?.[c] === 2) hasSpawn = true;
+        if (grid[r]?.[c] === 3) hasExit = true;
+      }
+    }
+    if (!hasSpawn) {
+      onNotify('Bản đồ cần có ít nhất 1 điểm Xuất phát 🔵!');
+      return false;
+    }
+    if (!hasExit) {
+      onNotify('Bản đồ cần có ít nhất 1 Cổng đích 🟣!');
+      return false;
+    }
+    return true;
+  };
+
+  const applyPreset = (preset: 'cyber' | 'lava') => {
+    const g = makeDefaultGrid();
+    if (preset === 'lava') {
+      setMapTheme('lava');
+      g[2][5] = 5; g[2][6] = 5; g[2][7] = 5;
+      g[6][3] = 5; g[6][4] = 5; g[8][10] = 5;
+      g[4][7] = 6; g[7][5] = 6;
+      g[1][12] = 4; g[9][2] = 4; g[5][13] = 4;
+      onNotify('Đã nạp mẫu: Đảo Dung Nham 3D');
+    } else {
+      setMapTheme('cyber');
+      onNotify('Đã nạp mẫu: Mê Cung Cyber 3D');
+    }
+    setGrid(g);
+  };
+
   const handlePublish = async () => {
     if (!title.trim()) {
       onNotify('Vui lòng nhập tên cho trò chơi của bạn!');
       return;
     }
+    if (!validateMap()) return;
     if (mode === 'url' && !/^https?:\/\//i.test(url.trim())) {
       onNotify('URL game phải bắt đầu bằng http:// hoặc https://');
       return;
@@ -217,7 +255,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
 
   return (
     <div
-      className="px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-4"
+      className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-4"
       onPointerUp={() => setPainting(false)}
     >
       {/* Header */}
@@ -371,10 +409,38 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
             ))}
           </div>
 
-          {/* Interactive 15x11 Grid */}
+          {/* Quick Map Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold text-slate-400">Mẫu nhanh:</span>
+            <button
+              type="button"
+              onClick={() => applyPreset('cyber')}
+              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-[10px] font-bold text-cyan-200"
+            >
+              🌌 Mê cung Cyber
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('lava')}
+              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-500/30 text-[10px] font-bold text-amber-200"
+            >
+              🌋 Đảo Dung Nham
+            </button>
+          </div>
+
+          {/* Interactive 15x11 Grid (supports Android finger drag-painting via elementFromPoint) */}
           <div
             className="w-full aspect-[15/11] bg-slate-950 rounded-xl p-1 border border-slate-800 select-none touch-none"
             onPointerLeave={() => setPainting(false)}
+            onPointerMove={(e) => {
+              if (!painting) return;
+              const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+              const coord = target?.getAttribute?.('data-map-cell');
+              if (coord) {
+                const [rr, cc] = coord.split(',').map(Number);
+                if (!Number.isNaN(rr) && !Number.isNaN(cc)) paintCell(rr, cc);
+              }
+            }}
           >
             <div
               className="grid w-full h-full gap-[1px] bg-slate-800/70"
@@ -386,12 +452,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
                   return (
                     <div
                       key={`${r}-${c}`}
+                      data-map-cell={`${r},${c}`}
                       onPointerDown={() => {
                         setPainting(true);
                         paintCell(r, c);
-                      }}
-                      onPointerEnter={() => {
-                        if (painting) paintCell(r, c);
                       }}
                       className="flex items-center justify-center text-[10px] sm:text-xs cursor-crosshair"
                       style={{
@@ -487,7 +551,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       <div className="flex gap-2.5">
         <button
           type="button"
-          onClick={() => setShowPreview(true)}
+          onClick={() => {
+            if (!validateMap()) return;
+            setShowPreview(true);
+          }}
           className="touch-btn flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5"
         >
           <Eye className="w-4 h-4 text-cyan-400" /> Chơi thử ngay

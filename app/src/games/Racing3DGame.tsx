@@ -31,6 +31,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
   const [score, setScore] = useState<number>(() => (hasSaved ? Number(savedCheckpoint.score) : 0));
   const [shield, setShield] = useState<boolean>(() => (hasSaved ? Boolean(savedCheckpoint.shield) : false));
   const [speedKmh, setSpeedKmh] = useState(140);
+  const [started, setStarted] = useState<boolean>(Boolean(inRoom || hasSaved));
   const [paused, setPaused] = useState(hasSaved);
   const [gameOver, setGameOver] = useState(false);
 
@@ -40,9 +41,18 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
     speed: hasSaved ? Number(savedCheckpoint.speed || 0.42) : 0.42,
     shield: hasSaved ? Boolean(savedCheckpoint.shield) : false,
     boostFrames: 0,
+    started: Boolean(inRoom || hasSaved),
     paused: hasSaved,
     over: false,
   });
+
+  const startRace = () => {
+    sfx.click();
+    stateRef.current.started = true;
+    stateRef.current.paused = false;
+    setStarted(true);
+    setPaused(false);
+  };
 
   const shiftLane = (delta: number) => {
     const st = stateRef.current;
@@ -88,7 +98,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     } catch {
       return;
     }
@@ -98,6 +108,8 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.setClearColor(0x050814, 1);
+    renderer.domElement.style.backgroundColor = '#050814';
+    renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -246,6 +258,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
         speed: 0.42,
         shield: false,
         boostFrames: 0,
+        started: true,
         paused: false,
         over: false,
       };
@@ -254,6 +267,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
       setScore(0);
       setShield(false);
       setSpeedKmh(140);
+      setStarted(true);
       setPaused(false);
       setGameOver(false);
       onSaveCheckpoint?.(null, '');
@@ -299,11 +313,12 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
 
     let raf = 0;
     let tick = 0;
+    let distSinceSpawn = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const st = stateRef.current;
 
-      if (!st.paused && !st.over) {
+      if (st.started && !st.paused && !st.over) {
         tick++;
         const effSpeed = st.speed + (st.boostFrames > 0 ? 0.22 : 0);
         if (st.boostFrames > 0) st.boostFrames--;
@@ -317,20 +332,25 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
         shieldBubble.rotation.y += 0.03;
 
         // Scroll road elements
+        const dzMove = effSpeed * 1.65;
         for (const d of dashes) {
-          d.position.z += effSpeed * 1.65;
+          d.position.z += dzMove;
           if (d.position.z > 10) d.position.z -= 104;
         }
         for (const a of arches) {
-          a.position.z += effSpeed * 1.65;
+          a.position.z += dzMove;
           if (a.position.z > 10) a.position.z -= 96;
         }
 
-        const spawnEvery = Math.max(30, Math.round(54 - st.speed * 38));
-        if (tick % spawnEvery === 0) spawnRow();
+        // Distance-based spawning guarantees fair reaction gap at all speeds
+        distSinceSpawn += dzMove;
+        if (distSinceSpawn >= 24) {
+          distSinceSpawn = 0;
+          spawnRow();
+        }
 
-        if (tick % 12 === 0) {
-          st.score += 5 + (st.boostFrames > 0 ? 5 : 0);
+        if (tick % 6 === 0) {
+          st.score += 2 + (st.boostFrames > 0 ? 3 : 0);
           st.speed = Math.min(0.95, 0.42 + st.score * 0.00038);
           setScore(st.score);
           setSpeedKmh(Math.round(140 + (effSpeed - 0.42) * 320));
@@ -424,9 +444,9 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
       shieldOrbGeo.dispose();
       shieldOrbMat.dispose();
       if (renderer) {
-        renderer.dispose();
-        renderer.forceContextLoss();
+        renderer.domElement.style.display = 'none';
         renderer.domElement.remove();
+        renderer.dispose();
       }
     };
   }, []);
@@ -454,7 +474,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
               className="pointer-events-auto glass-panel rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1"
             >
               {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              {paused ? 'Tiếp' : 'Lưu'}
+              {paused ? 'Tiếp' : 'Tạm dừng'}
             </button>
           )}
         </div>
@@ -463,7 +483,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
       {/* 3D Viewport */}
       <div
         ref={mountRef}
-        className="flex-1 w-full relative overflow-hidden touch-none"
+        className="flex-1 w-full relative overflow-hidden touch-none bg-[#050814]"
         onTouchStart={(e) => {
           touchXRef.current = e.touches[0].clientX;
         }}
@@ -493,8 +513,26 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
         </button>
       </div>
 
+      {/* Ready Overlay */}
+      {!started && !gameOver && (
+        <div className="absolute inset-0 z-20 bg-slate-950/72 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="text-4xl">🏎️</div>
+          <h2 className="text-xl font-black text-white glow-text-3d">ĐUA XE NEON 3D</h2>
+          <p className="text-xs text-slate-300 max-w-xs leading-relaxed">
+            Vuốt màn hình hoặc bấm TRÁI / PHẢI để né xe cản, gom Nitro vàng ⚡ (+50đ) & Khiên xanh 🛡️!
+          </p>
+          <button
+            type="button"
+            onClick={startRace}
+            className="btn-3d px-7 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-600 text-slate-950 font-black text-sm flex items-center gap-2"
+          >
+            <Play className="w-4 h-4 fill-current" /> BẮT ĐẦU ĐUA
+          </button>
+        </div>
+      )}
+
       {/* Pause Overlay */}
-      {paused && !gameOver && (
+      {started && paused && !gameOver && (
         <div className="absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-6 text-center">
           <div className="text-xl font-black text-cyan-300">☁️ ĐÃ LƯU ĐƯỜNG ĐUA</div>
           <p className="text-xs text-slate-300">

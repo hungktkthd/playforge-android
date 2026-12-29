@@ -47,6 +47,24 @@ export function attachRoomManager(io) {
   const socketToRoom = new Map();
   let onlineUsers = 0;
 
+  // Periodic cleanup for abandoned idle rooms (> 2 hours)
+  const cleanupTimer = setInterval(() => {
+    const cutoff = Date.now() - 2 * 60 * 60 * 1000;
+    let removed = false;
+    for (const [code, room] of rooms.entries()) {
+      if ((room.lastActivityAt || 0) < cutoff) {
+        clearRoomTimers(room);
+        for (const p of room.players) {
+          socketToRoom.delete(p.id);
+        }
+        rooms.delete(code);
+        removed = true;
+      }
+    }
+    if (removed) broadcastLobby();
+  }, 10 * 60 * 1000);
+  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+
   function serializeRoomSummary(room) {
     return {
       code: room.code,
@@ -458,6 +476,7 @@ export function attachRoomManager(io) {
         hostId: socket.id,
         status: 'waiting',
         players: [player],
+        lastActivityAt: Date.now(),
         messages: [
           {
             id: Date.now().toString(36),
@@ -499,6 +518,7 @@ export function attachRoomManager(io) {
         ready: false
       };
       room.players.push(player);
+      room.lastActivityAt = Date.now();
       room.messages.push({
         id: Date.now().toString(36),
         system: true,
@@ -534,6 +554,7 @@ export function attachRoomManager(io) {
       const clean = String(text || '').trim().slice(0, 180);
       if (!clean) return;
       const player = room.players.find((p) => p.id === socket.id);
+      room.lastActivityAt = Date.now();
       room.messages.push({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
         senderId: socket.id,
@@ -558,6 +579,7 @@ export function attachRoomManager(io) {
         cb?.({ ok: false, error: 'Cờ Caro Online cần đủ 2 người chơi trong phòng.' });
         return;
       }
+      room.lastActivityAt = Date.now();
 
       if (room.gameId === 'caro') startCaro(room);
       else if (room.gameId === 'quiz') startQuiz(room);
@@ -593,6 +615,7 @@ export function attachRoomManager(io) {
 
       const symbol = gs.symbols[socket.id];
       if (!symbol) return;
+      room.lastActivityAt = Date.now();
       gs.board[r][c] = symbol;
       gs.lastMove = [r, c];
       gs.movesCount += 1;
