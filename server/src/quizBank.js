@@ -32,7 +32,7 @@ export const QUIZ_BANK = [
     question: 'Hành tinh nào lớn nhất trong Hệ Mặt Trời?',
     options: ['Sao Thổ', 'Sao Hỏa', 'Sao Mộc', 'Sao Hải Vương'],
     answer: 2,
-    category: 'Khoa học'
+    category: 'Vũ trụ'
   },
   {
     id: 'q6',
@@ -87,6 +87,90 @@ export const QUIZ_BANK = [
     ],
     answer: 0,
     category: 'Game'
+  },
+  {
+    id: 'q13',
+    question: 'Thư viện JavaScript nào phổ biến nhất để tạo cảnh 3D WebGL ngay trên trình duyệt & Android?',
+    options: ['Three.js', 'jQuery', 'Moment.js', 'Lodash'],
+    answer: 0,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q14',
+    question: 'Hành tinh nào được mệnh danh là "Hành tinh Đỏ"?',
+    options: ['Sao Kim', 'Sao Hỏa', 'Sao Thủy', 'Sao Thiên Vương'],
+    answer: 1,
+    category: 'Vũ trụ'
+  },
+  {
+    id: 'q15',
+    question: 'Quốc gia nào vô địch World Cup bóng đá nam nhiều lần nhất lịch sử (5 lần)?',
+    options: ['Đức', 'Argentina', 'Brazil', 'Pháp'],
+    answer: 2,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q16',
+    question: 'Chiến thắng Điện Biên Phủ lừng lẫy năm châu diễn ra vào năm nào?',
+    options: ['1945', '1954', '1968', '1975'],
+    answer: 1,
+    category: 'Lịch sử'
+  },
+  {
+    id: 'q17',
+    question: 'Trong không gian 3D, ba trục tọa độ vuông góc tiêu chuẩn là gì?',
+    options: ['A, B, C', 'X, Y, Z', 'U, V, W', 'N, S, E'],
+    answer: 1,
+    category: 'Khoa học'
+  },
+  {
+    id: 'q18',
+    question: 'Ánh sáng truyền đi trong chân không với vận tốc xấp xỉ bao nhiêu?',
+    options: ['300 km/s', '30.000 km/s', '300.000 km/s', '3.000 km/s'],
+    answer: 2,
+    category: 'Khoa học'
+  },
+  {
+    id: 'q19',
+    question: 'Đại dương nào có diện tích lớn nhất trên Trái Đất?',
+    options: ['Đại Tây Dương', 'Ấn Độ Dương', 'Thái Bình Dương', 'Bắc Băng Dương'],
+    answer: 2,
+    category: 'Địa lý'
+  },
+  {
+    id: 'q20',
+    question: 'Trong bóng đá, mỗi đội có tối đa bao nhiêu cầu thủ được đá trên sân cùng lúc?',
+    options: ['9', '10', '11', '12'],
+    answer: 2,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q21',
+    question: 'Vị vua nào đã dời đô từ Hoa Lư về Thăng Long vào năm 1010?',
+    options: ['Đinh Tiên Hoàng', 'Lý Thái Tổ', 'Trần Hưng Đạo', 'Lê Lợi'],
+    answer: 1,
+    category: 'Lịch sử'
+  },
+  {
+    id: 'q22',
+    question: 'Vệ tinh tự nhiên duy nhất quay quanh Trái Đất là gì?',
+    options: ['Mặt Trời', 'Mặt Trăng', 'Sao Kim', 'Phobos'],
+    answer: 1,
+    category: 'Vũ trụ'
+  },
+  {
+    id: 'q23',
+    question: 'Trong mạng di động, độ trễ thấp (ping nhỏ) có ý nghĩa gì khi chơi game Online?',
+    options: ['Mạng giật lag hơn', 'Phản hồi nhanh & mượt hơn', 'Tốn pin hơn gấp đôi', 'Độ phân giải giảm'],
+    answer: 1,
+    category: 'Game'
+  },
+  {
+    id: 'q24',
+    question: 'Tòa tháp cao nhất thế giới hiện nay (Burj Khalifa) nằm ở thành phố nào?',
+    options: ['Singapore', 'Dubai', 'Thượng Hải', 'New York'],
+    answer: 1,
+    category: 'Địa lý'
   }
 ];
 

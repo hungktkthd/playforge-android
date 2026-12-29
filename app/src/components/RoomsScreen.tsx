@@ -18,6 +18,9 @@ import { BUILTIN_GAMES } from '../lib/api';
 import { CaroGame } from '../games/CaroGame';
 import { QuizGame } from '../games/QuizGame';
 import { SnakeGame } from '../games/SnakeGame';
+import { Racing3DGame } from '../games/Racing3DGame';
+import { Stack3DGame } from '../games/Stack3DGame';
+import { SpaceShooter3DGame } from '../games/SpaceShooter3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -172,68 +175,100 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 onRematch={handleRematch}
               />
             )}
-            {customTarget && raceState && (
-              <div className="flex flex-col h-full">
-                {/* Live Multiplayer Custom Score-Race Ticker */}
-                <div className="px-3 py-2 bg-slate-900/95 border-b border-cyan-500/30 flex items-center justify-between gap-2">
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                    {raceRanked.map((p, idx) => (
-                      <div
-                        key={p.id}
-                        className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center gap-1.5"
-                      >
-                        <span className="text-amber-400 font-black">#{idx + 1}</span>
-                        <span>{p.avatar}</span>
-                        <span className="font-bold max-w-[65px] truncate">{p.name}</span>
-                        <span className="font-black text-cyan-400">{p.score}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">
-                    ⏱ {raceLeftSec}s
-                  </div>
-                </div>
-
-                <div className="flex-1 relative">
-                  <CustomGameRunner
-                    game={customTarget}
-                    profile={profile}
-                    socket={socket}
-                    inRoom
-                    onSubmitScore={(sc) => onSubmitScore(customTarget.id, customTarget.title, sc)}
-                  />
-
-                  {activeRoom.status === 'finished' && (
-                    <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center gap-3 z-20">
-                      <Trophy className="w-12 h-12 text-amber-400" />
-                      <h3 className="text-xl font-black text-white">HẾT GIỜ ĐUA ĐIỂM!</h3>
-                      <div className="w-full max-w-xs space-y-2">
-                        {raceRanked.map((p, i) => (
-                          <div
-                            key={p.id}
-                            className="glass-panel rounded-xl px-3.5 py-2.5 flex items-center justify-between text-sm"
-                          >
-                            <span className="font-bold">
-                              #{i + 1} {p.avatar} {p.name}
-                            </span>
-                            <span className="font-black text-cyan-400">{p.score} đ</span>
-                          </div>
-                        ))}
-                      </div>
-                      {isHost && (
-                        <button
-                          type="button"
-                          onClick={handleRematch}
-                          className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 font-black text-white"
+            {(() => {
+              const isBuiltinRace =
+                activeRoom.gameId === 'racing3d' ||
+                activeRoom.gameId === 'stack3d' ||
+                activeRoom.gameId === 'shooter3d';
+              if (!raceState || (!customTarget && !isBuiltinRace)) return null;
+              return (
+                <div className="flex flex-col h-full">
+                  <div className="px-3 py-2 bg-slate-900/95 border-b border-cyan-500/30 flex items-center justify-between gap-2">
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                      {raceRanked.map((p, idx) => (
+                        <div
+                          key={p.id}
+                          className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center gap-1.5"
                         >
-                          Về sảnh & Đua lại
-                        </button>
-                      )}
+                          <span className="text-amber-400 font-black">#{idx + 1}</span>
+                          <span>{p.avatar}</span>
+                          <span className="font-bold max-w-[65px] truncate">{p.name}</span>
+                          <span className="font-black text-cyan-400">{p.score}</span>
+                        </div>
+                      ))}
                     </div>
-                  )}
+                    <div className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">
+                      ⏱ {raceLeftSec}s
+                    </div>
+                  </div>
+
+                  <div className="flex-1 relative overflow-hidden">
+                    {activeRoom.gameId === 'racing3d' && (
+                      <Racing3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('racing3d', 'Đua Xe Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'stack3d' && (
+                      <Stack3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('stack3d', 'Xếp Tháp 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'shooter3d' && (
+                      <SpaceShooter3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc)}
+                      />
+                    )}
+                    {customTarget && (
+                      <CustomGameRunner
+                        game={customTarget}
+                        profile={profile}
+                        socket={socket}
+                        inRoom
+                        onSubmitScore={(sc) => onSubmitScore(customTarget.id, customTarget.title, sc)}
+                      />
+                    )}
+
+                    {activeRoom.status === 'finished' && (
+                      <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center gap-3 z-20">
+                        <Trophy className="w-12 h-12 text-amber-400" />
+                        <h3 className="text-xl font-black text-white">HẾT GIỜ ĐUA ĐIỂM 3D!</h3>
+                        <div className="w-full max-w-xs space-y-2">
+                          {raceRanked.map((p, i) => (
+                            <div
+                              key={p.id}
+                              className="glass-panel rounded-xl px-3.5 py-2.5 flex items-center justify-between text-sm"
+                            >
+                              <span className="font-bold">
+                                #{i + 1} {p.avatar} {p.name}
+                              </span>
+                              <span className="font-black text-cyan-400">{p.score} đ</span>
+                            </div>
+                          ))}
+                        </div>
+                        {isHost && (
+                          <button
+                            type="button"
+                            onClick={handleRematch}
+                            className="btn-3d mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 font-black text-white"
+                          >
+                            Về sảnh & Đua lại
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       );

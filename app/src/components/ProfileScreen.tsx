@@ -553,6 +553,38 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </button>
         </div>
 
+        {health?.publicUrl && (
+          <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-3 space-y-2">
+            <div className="text-[11px] font-black text-emerald-300">
+              🌐 Link chơi 4G / 5G / Wi-Fi bất kỳ đâu (HTTPS):
+            </div>
+            <div className="flex flex-col gap-2">
+              <code className="w-full break-all text-[11px] font-mono text-white bg-slate-950/80 px-2.5 py-2 rounded-lg">
+                {health.publicUrl}
+              </code>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(health.publicUrl!).catch(() => {});
+                    onNotify('Đã sao chép link 4G/Wi-Fi!');
+                  }}
+                  className="py-2 rounded-lg bg-slate-800 text-[11px] font-bold text-cyan-300"
+                >
+                  Sao chép Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyServer(health.publicUrl!)}
+                  className="py-2 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black"
+                >
+                  Kết nối 4G/Wi-Fi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {health?.lanUrls && health.lanUrls.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-bold text-slate-400">Địa chỉ LAN phát hiện từ Server:</div>

@@ -7,6 +7,8 @@ import {
   Trophy,
   User,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -26,11 +28,14 @@ import type {
 } from './types';
 import {
   applyProgressUpdateLocally,
+  discoverPublicServerUrl,
   getAuthToken,
   getServerUrl,
   initNativeShell,
+  isManualServerUrl,
   loadLocalProgress,
   loadProfile,
+  pingServerUrl,
   saveLocalProgress,
   saveProfile,
   setAuthToken,
@@ -55,6 +60,7 @@ import {
   updateCloudProfile,
 } from './lib/api';
 import { getSocket, reconnectSocket } from './lib/socket';
+import { sfx } from './lib/sfx';
 import { HubScreen } from './components/HubScreen';
 import { RoomsScreen } from './components/RoomsScreen';
 import { StudioScreen } from './components/StudioScreen';
@@ -63,6 +69,9 @@ import { ProfileScreen } from './components/ProfileScreen';
 import { CaroGame } from './games/CaroGame';
 import { QuizGame } from './games/QuizGame';
 import { SnakeGame } from './games/SnakeGame';
+import { Racing3DGame } from './games/Racing3DGame';
+import { Stack3DGame } from './games/Stack3DGame';
+import { SpaceShooter3DGame } from './games/SpaceShooter3DGame';
 import { CustomGameRunner } from './games/CustomGameRunner';
 
 type ActivePlaySession =
@@ -87,10 +96,17 @@ export default function App() {
   const [editingGame, setEditingGame] = useState<CustomGame | null>(null);
   const [lbRefresh, setLbRefresh] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() => sfx.isMuted());
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  const handleToggleSfx = useCallback(() => {
+    const nextMuted = sfx.toggleMute();
+    setSfxMuted(nextMuted);
+    notify(nextMuted ? '🔇 Đã tắt âm thanh hiệu ứng' : '🔊 Đã bật âm thanh 3D');
+  }, [notify]);
 
   useEffect(() => {
     if (!toast) return;
@@ -98,7 +114,6 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Complete session sign-in using a JWT token returned from Google OAuth callback
   const completeAuthWithToken = useCallback(
     async (token: string, shouldMergeGuest = true) => {
       setAuthToken(token);
@@ -157,29 +172,72 @@ export default function App() {
         }
       }
     } catch {
-      // keep local state if offline
+      // keep local state when offline
     }
   }, []);
 
-  // Handle Google OAuth return query parameter on Web (?authToken=...)
+  // Auto-discover public 4G/Wi-Fi HTTPS server URL on native Android APKs
   useEffect(() => {
     initNativeShell();
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get('authToken');
-      const authError = params.get('authError');
-      if (token) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        completeAuthWithToken(token, true);
-      } else if (authError) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        notify(`Đăng nhập Google bị hủy hoặc lỗi (${authError}).`);
+    const runStartup = async () => {
+      if (Capacitor.isNativePlatform()) {
+        const current = getServerUrl();
+        const manual = isManualServerUrl();
+        const currentOk = await pingServerUrl(current, 3000);
+        if (!currentOk && !manual) {
+          const found = await discoverPublicServerUrl();
+          if (found) {
+            setSocket(reconnectSocket());
+            notify('🌐 Đã tự động kết nối Server 4G / Wi-Fi!');
+          }
+        }
       }
-    }
-    loadInitialData();
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('authToken');
+        const authError = params.get('authError');
+        if (token) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+          completeAuthWithToken(token, true);
+        } else if (authError) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+          notify(`Đăng nhập Google bị hủy hoặc lỗi (${authError}).`);
+        }
+      }
+      loadInitialData();
+    };
+    runStartup();
   }, [completeAuthWithToken, loadInitialData, notify]);
 
-  // Android deep link handler (com.playforge.arcade://auth/callback?authToken=...) + Back button
+  // Reconnect & merge progress automatically when 4G / Wi-Fi comes back online
+  useEffect(() => {
+    const onOnline = async () => {
+      if (Capacitor.isNativePlatform() && !isManualServerUrl()) {
+        const ok = await pingServerUrl(getServerUrl(), 3000);
+        if (!ok) {
+          const found = await discoverPublicServerUrl();
+          if (found) setSocket(reconnectSocket());
+        }
+      }
+      if (!socket.connected) socket.connect();
+      loadInitialData();
+      if (getAuthToken()) {
+        const local = loadLocalProgress();
+        mergeLocalProgressToCloud(local)
+          .then((res) => {
+            setProfile(res.user);
+            saveProfile(res.user);
+            setProgress(res.progress);
+            saveLocalProgress(res.progress);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [socket, loadInitialData]);
+
+  // Android deep link handler + hardware Back button
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -190,27 +248,20 @@ export default function App() {
         const token = parsed.searchParams.get('authToken') || parsed.searchParams.get('token');
         const err = parsed.searchParams.get('authError');
         Browser.close().catch(() => {});
-        if (token) {
-          completeAuthWithToken(token, true);
-        } else if (err) {
-          notify(`Đăng nhập Google không thành công (${err}).`);
-        }
+        if (token) completeAuthWithToken(token, true);
+        else if (err) notify(`Đăng nhập Google không thành công (${err}).`);
       } catch {
-        // ignore malformed URL
+        // ignore
       }
     });
 
     const backListener = CapApp.addListener('backButton', () => {
-      if (activePlay) {
-        setActivePlay(null);
-      } else if (activeRoom) {
+      if (activePlay) setActivePlay(null);
+      else if (activeRoom) {
         socket.emit('room:leave');
         setActiveRoom(null);
-      } else if (tab !== 'hub') {
-        setTab('hub');
-      } else {
-        CapApp.exitApp();
-      }
+      } else if (tab !== 'hub') setTab('hub');
+      else CapApp.exitApp();
     });
 
     return () => {
@@ -258,24 +309,20 @@ export default function App() {
     };
   }, [socket, loadInitialData]);
 
-  // Save progress locally AND sync to cloud account when signed in
-  const recordProgress = useCallback(
-    async (gameId: string, payload: SaveProgressPayload) => {
-      setProgress((prev) => applyProgressUpdateLocally(prev, gameId, payload));
-      if (getAuthToken()) {
-        try {
-          const res = await saveCloudProgress(gameId, payload);
-          setProfile(res.user);
-          saveProfile(res.user);
-          setProgress(res.progress);
-          saveLocalProgress(res.progress);
-        } catch {
-          // local save already succeeded
-        }
+  const recordProgress = useCallback(async (gameId: string, payload: SaveProgressPayload) => {
+    setProgress((prev) => applyProgressUpdateLocally(prev, gameId, payload));
+    if (getAuthToken()) {
+      try {
+        const res = await saveCloudProgress(gameId, payload);
+        setProfile(res.user);
+        saveProfile(res.user);
+        setProgress(res.progress);
+        saveLocalProgress(res.progress);
+      } catch {
+        // local save already succeeded
       }
-    },
-    []
-  );
+    }
+  }, []);
 
   const handleClearCheckpoint = useCallback(
     async (gameId: string) => {
@@ -370,7 +417,7 @@ export default function App() {
         setProfile(res.user);
         saveProfile(res.user);
       } catch {
-        // ignore offline error
+        // ignore
       }
     }
   };
@@ -419,6 +466,7 @@ export default function App() {
     isPublic?: boolean;
   }) => {
     triggerHaptic('light');
+    sfx.click();
     socket.emit(
       'room:create',
       {
@@ -445,6 +493,7 @@ export default function App() {
 
   const handleJoinRoom = (code: string) => {
     triggerHaptic('light');
+    sfx.click();
     socket.emit(
       'room:join',
       { code, playerName: profile.name, avatar: profile.avatar },
@@ -468,6 +517,7 @@ export default function App() {
 
   const handlePlayCustomGame = (game: CustomGame) => {
     triggerHaptic('light');
+    sfx.click();
     recordGamePlay(game.id);
     setCustomGames((prev) =>
       prev.map((g) => (g.id === game.id ? { ...g, plays: (g.plays || 0) + 1 } : g))
@@ -476,6 +526,7 @@ export default function App() {
   };
 
   const handleResumeSavedGame = (entry: GameProgressEntry) => {
+    sfx.click();
     const builtin = BUILTIN_GAMES.find((b) => b.id === entry.gameId);
     if (builtin) {
       setActivePlay({ kind: 'builtin', game: builtin });
@@ -491,6 +542,7 @@ export default function App() {
 
   const handleLikeGame = async (id: string) => {
     triggerHaptic('light');
+    sfx.click();
     try {
       const updated = await likeCustomGame(id);
       setCustomGames((prev) => prev.map((g) => (g.id === id ? updated : g)));
@@ -535,7 +587,7 @@ export default function App() {
   };
 
   const NAV_ITEMS: { key: TabKey; label: string; icon: React.ComponentType<any> }[] = [
-    { key: 'hub', label: 'Kho Game', icon: Gamepad2 },
+    { key: 'hub', label: 'Kho 3D', icon: Gamepad2 },
     { key: 'rooms', label: 'Phòng Online', icon: Users },
     { key: 'studio', label: 'Tạo Game', icon: Hammer },
     { key: 'leaderboard', label: 'Xếp Hạng', icon: Trophy },
@@ -543,7 +595,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#090B14] text-slate-100 flex flex-col">
+    <div className="min-h-screen w-full text-slate-100 flex flex-col">
       {/* Main Scrollable Area */}
       <main className="flex-1 safe-top overflow-y-auto">
         {tab === 'hub' && (
@@ -554,9 +606,13 @@ export default function App() {
             onlineUsers={onlineUsers}
             roomCount={publicRooms.length}
             connected={connected}
+            showHero3D={!activePlay && !activeRoom}
+            sfxMuted={sfxMuted}
+            onToggleSfx={handleToggleSfx}
             customGames={customGames}
             onPlayBuiltinSolo={(game) => {
               triggerHaptic('light');
+              sfx.click();
               setActivePlay({ kind: 'builtin', game });
             }}
             onCreateOnlineRoom={(g) =>
@@ -629,13 +685,16 @@ export default function App() {
         )}
       </main>
 
-      {/* Fullscreen Solo Game Player Modal */}
+      {/* Fullscreen Solo 3D Game Player Modal */}
       {activePlay && (
-        <div className="fixed inset-0 z-40 bg-[#090B14] flex flex-col">
+        <div className="fixed inset-0 z-40 bg-[#070A14] flex flex-col">
           <div className="safe-top px-3 py-2.5 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setActivePlay(null)}
+              onClick={() => {
+                sfx.click();
+                setActivePlay(null);
+              }}
               className="touch-btn px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5"
             >
               <ArrowLeft className="w-4 h-4" /> Quay lại
@@ -646,6 +705,14 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleSfx}
+                className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300"
+                title="Âm thanh 3D"
+              >
+                {sfxMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4" />}
+              </button>
               {activePlay.kind === 'custom' && (
                 <button
                   type="button"
@@ -664,12 +731,12 @@ export default function App() {
                 }}
                 className="px-2.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black flex items-center gap-1"
               >
-                <Users className="w-3.5 h-3.5" /> Đấu Online
+                <Users className="w-3.5 h-3.5" /> Đấu
               </button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto relative">
             {activePlay.kind === 'builtin' && activePlay.game.id === 'caro' && (
               <CaroGame
                 profile={profile}
@@ -677,7 +744,7 @@ export default function App() {
                 savedCheckpoint={progress.games?.caro?.checkpoint}
                 onSaveCheckpoint={(cp, label, meta) =>
                   recordProgress('caro', {
-                    gameTitle: 'Cờ Caro Online',
+                    gameTitle: 'Cờ Caro 3D',
                     gameIcon: '⭕',
                     checkpoint: cp,
                     checkpointLabel: label,
@@ -686,7 +753,7 @@ export default function App() {
                     addXp: meta?.won ? 60 : 0,
                   })
                 }
-                onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro Online', sc, '⭕')}
+                onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro 3D', sc, '⭕')}
               />
             )}
             {activePlay.kind === 'builtin' && activePlay.game.id === 'quiz' && (
@@ -696,7 +763,7 @@ export default function App() {
                 savedCheckpoint={progress.games?.quiz?.checkpoint}
                 onSaveCheckpoint={(cp, label, meta) =>
                   recordProgress('quiz', {
-                    gameTitle: 'Đố Vui Tốc Độ',
+                    gameTitle: 'Đố Vui Tốc Độ 3D',
                     gameIcon: '🧠',
                     checkpoint: cp,
                     checkpointLabel: label,
@@ -704,7 +771,7 @@ export default function App() {
                     score: meta?.score,
                   })
                 }
-                onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ', sc, '🧠')}
+                onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ 3D', sc, '🧠')}
               />
             )}
             {activePlay.kind === 'builtin' && activePlay.game.id === 'snake' && (
@@ -714,14 +781,62 @@ export default function App() {
                 savedCheckpoint={progress.games?.snake?.checkpoint}
                 onSaveCheckpoint={(cp, label, meta) =>
                   recordProgress('snake', {
-                    gameTitle: 'Đấu Trường Rắn Neon',
+                    gameTitle: 'Đấu Trường Rắn 3D',
                     gameIcon: '🐍',
                     checkpoint: cp,
                     checkpointLabel: label,
                     score: meta?.score,
                   })
                 }
-                onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn Neon', sc, '🐍')}
+                onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn 3D', sc, '🐍')}
+              />
+            )}
+            {activePlay.kind === 'builtin' && activePlay.game.id === 'racing3d' && (
+              <Racing3DGame
+                profile={profile}
+                savedCheckpoint={progress.games?.racing3d?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('racing3d', {
+                    gameTitle: 'Đua Xe Neon 3D',
+                    gameIcon: '🏎️',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('racing3d', 'Đua Xe Neon 3D', sc, '🏎️')}
+              />
+            )}
+            {activePlay.kind === 'builtin' && activePlay.game.id === 'stack3d' && (
+              <Stack3DGame
+                profile={profile}
+                savedCheckpoint={progress.games?.stack3d?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('stack3d', {
+                    gameTitle: 'Xếp Tháp 3D',
+                    gameIcon: '🧱',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('stack3d', 'Xếp Tháp 3D', sc, '🧱')}
+              />
+            )}
+            {activePlay.kind === 'builtin' && activePlay.game.id === 'shooter3d' && (
+              <SpaceShooter3DGame
+                profile={profile}
+                savedCheckpoint={progress.games?.shooter3d?.checkpoint}
+                onSaveCheckpoint={(cp, label, meta) =>
+                  recordProgress('shooter3d', {
+                    gameTitle: 'Bắn Thiên Thạch 3D',
+                    gameIcon: '🚀',
+                    checkpoint: cp,
+                    checkpointLabel: label,
+                    score: meta?.score,
+                  })
+                }
+                onSubmitScore={(sc) => handleSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc, '🚀')}
               />
             )}
             {activePlay.kind === 'custom' && (
@@ -774,6 +889,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   triggerHaptic('light');
+                  sfx.click();
                   setTab(key);
                 }}
                 className={`touch-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${

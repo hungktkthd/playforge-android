@@ -80,12 +80,31 @@ function requireAuth(req, res, next) {
 
 // ==================== HEALTH ====================
 
+function getPublicServerUrl() {
+  if (process.env.PUBLIC_SERVER_URL && process.env.PUBLIC_SERVER_URL.trim()) {
+    return process.env.PUBLIC_SERVER_URL.trim().replace(/\/+$/, '');
+  }
+  try {
+    const filePath = path.resolve(__dirname, '..', '..', 'public-server.json');
+    if (fs.existsSync(filePath)) {
+      const raw = JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''));
+      if (raw?.url && typeof raw.url === 'string') {
+        return raw.url.trim().replace(/\/+$/, '');
+      }
+    }
+  } catch {
+    // ignore malformed json
+  }
+  return null;
+}
+
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    name: 'PlayForge Realtime Server',
+    name: 'PlayForge 3D Realtime Server',
     port: PORT,
     googleAuthConfigured: isGoogleOAuthConfigured(),
+    publicUrl: getPublicServerUrl(),
     lanUrls: getLanIps().map((ip) => `http://${ip}:${PORT}`),
     ...roomManager.getStats()
   });

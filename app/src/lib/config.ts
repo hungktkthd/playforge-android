@@ -5,8 +5,12 @@ import type { PlayerProfile, SaveProgressPayload, UserProgressStore } from '../t
 
 const PROFILE_KEY = 'playforge_profile_v1';
 const SERVER_URL_KEY = 'playforge_server_url_v1';
+const SERVER_MANUAL_KEY = 'playforge_server_url_manual_v1';
 const AUTH_TOKEN_KEY = 'playforge_auth_token_v1';
 const LOCAL_PROGRESS_KEY = 'playforge_local_progress_v1';
+
+export const PUBLIC_DISCOVERY_URL =
+  'https://raw.githubusercontent.com/hungktkthd/playforge-android/main/public-server.json';
 
 export const AVATAR_OPTIONS = [
   '🎮', '🚀', '🐉', '🦊', '⚡', '👑', '🤖', '🔥', '👾', '🐱', '🦅', '💎'
@@ -40,18 +44,61 @@ export function getServerUrl(): string {
   return getDefaultServerUrl();
 }
 
-export function setServerUrl(url: string): string {
+export function isManualServerUrl(): boolean {
+  try {
+    return localStorage.getItem(SERVER_MANUAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setServerUrl(url: string, isManual = true): string {
   const clean = url.trim().replace(/\/+$/, '');
   try {
     if (!clean) {
       localStorage.removeItem(SERVER_URL_KEY);
+      localStorage.removeItem(SERVER_MANUAL_KEY);
       return getDefaultServerUrl();
     }
     localStorage.setItem(SERVER_URL_KEY, clean);
+    localStorage.setItem(SERVER_MANUAL_KEY, isManual ? '1' : '0');
   } catch {
     // ignore
   }
   return clean || getDefaultServerUrl();
+}
+
+export async function pingServerUrl(url: string, timeoutMs = 4000): Promise<boolean> {
+  const clean = url.trim().replace(/\/+$/, '');
+  if (!clean) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${clean}/api/health`, { signal: controller.signal });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function discoverPublicServerUrl(): Promise<string | null> {
+  try {
+    const res = await fetch(`${PUBLIC_DISCOVERY_URL}?t=${Date.now()}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const candidate = typeof data?.url === 'string' ? data.url.trim().replace(/\/+$/, '') : '';
+    if (!candidate) return null;
+    const healthy = await pingServerUrl(candidate, 4500);
+    if (healthy) {
+      setServerUrl(candidate, false);
+      return candidate;
+    }
+  } catch {
+    // ignore network failure
+  }
+  return null;
 }
 
 export function getAuthToken(): string | null {

@@ -16,7 +16,10 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-5', gameId: 'custom-cyber-flap', gameName: 'Cyber Flap Neon', playerName: 'SkyPilot', avatar: '🚀', score: 190, date: '2026-12-28T07:15:00.000Z' },
   { id: 'lb-6', gameId: 'custom-neon-breaker', gameName: 'Neon Brick Breaker', playerName: 'NeonKing', avatar: '⚡', score: 640, date: '2026-12-28T09:40:00.000Z' },
   { id: 'lb-7', gameId: 'custom-lava-escape', gameName: 'Đảo Dung Nham (Map Tự Tạo)', playerName: 'SpeedRunner', avatar: '🔥', score: 920, date: '2026-12-28T12:00:00.000Z' },
-  { id: 'lb-8', gameId: 'custom-reflex-duel', gameName: 'Tap Blitz 20 Giây', playerName: 'FlashVN', avatar: '⚡', score: 1450, date: '2026-12-28T15:00:00.000Z' }
+  { id: 'lb-8', gameId: 'custom-reflex-duel', gameName: 'Tap Blitz 20 Giây', playerName: 'FlashVN', avatar: '⚡', score: 1450, date: '2026-12-28T15:00:00.000Z' },
+  { id: 'lb-9', gameId: 'racing3d', gameName: 'Đua Xe Neon 3D', playerName: 'TurboVN', avatar: '🏎️', score: 860, date: '2026-12-28T16:30:00.000Z' },
+  { id: 'lb-10', gameId: 'stack3d', gameName: 'Xếp Tháp 3D', playerName: 'SkyBuilder', avatar: '🧱', score: 420, date: '2026-12-28T17:15:00.000Z' },
+  { id: 'lb-11', gameId: 'shooter3d', gameName: 'Bắn Thiên Thạch 3D', playerName: 'StarAce', avatar: '🚀', score: 950, date: '2026-12-28T18:00:00.000Z' }
 ];
 
 function ensureStore() {
@@ -73,6 +76,9 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.caro?.wins || 0) >= 1) badges.add('⭕ Kỳ thủ Caro');
   if ((gamesMap.snake?.bestScore || 0) >= 50) badges.add('🐍 Thợ săn Rắn Neon');
   if ((gamesMap.quiz?.bestScore || 0) >= 1000) badges.add('🧠 Bộ não siêu tốc');
+  if ((gamesMap.racing3d?.bestScore || 0) >= 150) badges.add('🏎️ Tay đua Neon 3D');
+  if ((gamesMap.stack3d?.bestScore || 0) >= 100) badges.add('🧱 Kiến trúc sư 3D');
+  if ((gamesMap.shooter3d?.bestScore || 0) >= 150) badges.add('🚀 Chiến binh Vũ trụ');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

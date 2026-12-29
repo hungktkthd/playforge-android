@@ -12,40 +12,82 @@ import { getAuthToken, getServerUrl } from './config';
 
 export const BUILTIN_GAMES: BuiltinGame[] = [
   {
+    id: 'racing3d',
+    title: 'Đua Xe Neon 3D',
+    subtitle: '3D WebGL • 3 Làn Siêu Tốc & Nitro',
+    description: 'Lái siêu xe neon qua đường hầm 3D, né xe cản, gom Nitro vàng & Khiên năng lượng. Đua điểm Online 60s!',
+    icon: '🏎️',
+    gradient: 'from-rose-500/25 via-fuchsia-600/20 to-indigo-900/45',
+    accent: '#F43F5E',
+    minPlayers: 1,
+    maxPlayers: 8,
+    tags: ['3D WebGL', 'Hành động', 'Đua 60s'],
+    category: 'action',
+  },
+  {
+    id: 'stack3d',
+    title: 'Xếp Tháp 3D',
+    subtitle: '3D Isometric • Cắt Khối & Combo Perfect',
+    description: 'Chạm đúng nhịp để xếp khối 3D cao vút. Xếp khít liên tục nhận Perfect Combo & mở rộng khối tháp!',
+    icon: '🧱',
+    gradient: 'from-amber-500/25 via-orange-600/20 to-rose-900/45',
+    accent: '#F59E0B',
+    minPlayers: 1,
+    maxPlayers: 8,
+    tags: ['3D WebGL', 'Phản xạ', 'Lưu tầng'],
+    category: 'action',
+  },
+  {
+    id: 'shooter3d',
+    title: 'Bắn Thiên Thạch 3D',
+    subtitle: '3D Space Combat • Siêu Đạn Plasma',
+    description: 'Điều khiển phi thuyền 3D bắn tan mưa thiên thạch & drone ngoài hành tinh, tung sóng Siêu Đạn càn quét!',
+    icon: '🚀',
+    gradient: 'from-indigo-500/25 via-violet-600/20 to-cyan-900/45',
+    accent: '#8B5CF6',
+    minPlayers: 1,
+    maxPlayers: 8,
+    tags: ['3D WebGL', 'Bắn súng', 'Lưu đợt'],
+    category: 'action',
+  },
+  {
     id: 'caro',
-    title: 'Cờ Caro Online',
-    subtitle: 'Gomoku 15×15 • 2 Người / Bot AI',
-    description: 'Đấu trí 5 quân thẳng hàng thời gian thực với bạn bè qua mã phòng hoặc luyện tập cùng AI (tự động lưu bàn cờ đang đánh).',
+    title: 'Cờ Caro 3D',
+    subtitle: 'Gomoku 15×15 3D/2D • 2 Người / Bot AI',
+    description: 'Đấu trí 5 quân trên bàn cờ 3D phát sáng với hiệu ứng thả quân nổi khối & tia laser chiến thắng.',
     icon: '⭕',
     gradient: 'from-cyan-500/25 via-blue-600/20 to-indigo-900/40',
     accent: '#00F0FF',
     minPlayers: 2,
     maxPlayers: 2,
-    tags: ['Online 1v1', 'Lưu bàn cờ', 'Có Bot AI'],
+    tags: ['3D / 2D', 'Online 1v1', 'Có Bot AI'],
+    category: 'brain',
   },
   {
     id: 'snake',
-    title: 'Đấu Trường Rắn Neon',
-    subtitle: 'Multiplayer 2–4 Người • 20Hz Realtime',
-    description: 'Điều khiển rắn neon ăn năng lượng, lớn nhanh và cắt đầu đối thủ. Tự động lưu kỷ lục & điểm đang chơi.',
+    title: 'Đấu Trường Rắn 3D',
+    subtitle: 'Multiplayer 2–4 Người • Arena 3D Neon',
+    description: 'Điều khiển rắn neon 3D ăn tinh thể năng lượng & cắt đầu đối thủ trong đấu trường trực tuyến.',
     icon: '🐍',
     gradient: 'from-emerald-500/25 via-teal-600/20 to-cyan-900/40',
     accent: '#22C55E',
     minPlayers: 1,
     maxPlayers: 4,
-    tags: ['Online 4P', 'Arcade', 'Lưu kỷ lục'],
+    tags: ['3D / 2D', 'Online 4P', 'Lưu kỷ lục'],
+    category: 'action',
   },
   {
     id: 'quiz',
-    title: 'Đố Vui Tốc Độ',
-    subtitle: 'Quiz Arena • Tối đa 8 Người',
-    description: 'Trả lời câu hỏi nhanh nhất để nhận thưởng tốc độ, tự động lưu câu hỏi đang làm dở để chơi tiếp.',
+    title: 'Đố Vui Tốc Độ 3D',
+    subtitle: 'Quiz Arena 3D • Tối đa 8 Người',
+    description: 'Sân khấu 3D đổi màu theo kết quả, 24 câu hỏi đa chủ đề & thưởng chuỗi combo trả lời nhanh!',
     icon: '🧠',
     gradient: 'from-violet-500/25 via-purple-600/20 to-fuchsia-900/40',
     accent: '#A855F7',
     minPlayers: 1,
     maxPlayers: 8,
-    tags: ['Online 8P', 'Lưu tiến trình', 'Đua điểm'],
+    tags: ['3D Stage', 'Online 8P', 'Combo'],
+    category: 'brain',
   },
 ];
 
@@ -183,6 +225,86 @@ window.PlayForge?.onEvent((ev) => {
     feed.textContent = '🔥 Một người chơi trong phòng vừa đạt mốc ' + ev.data.score + ' điểm!';
   }
 });
+</script>
+</body>
+</html>`
+  },
+  {
+    id: 'cube-world-3d',
+    name: 'Vũ Trụ Khối 3D (Three.js SDK)',
+    icon: '🧊',
+    accent: '#A855F7',
+    description: 'Mẫu game 3D WebGL thật dùng Three.js — chạm khối phát sáng để ghi điểm & lưu Cloud!',
+    code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #070B16; font-family: system-ui,sans-serif; color: #fff; }
+  #hud { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; z-index: 5; pointer-events: none; }
+  .pill { background: rgba(15,23,42,.8); border: 1px solid rgba(168,85,247,.45); padding: 7px 14px; border-radius: 999px; font-size: 13px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.min.js"></script>
+</head>
+<body>
+<div id="hud">
+  <div class="pill">🧊 ĐIỂM: <span id="sc">0</span></div>
+  <div class="pill">KỶ LỤC: <span id="best">0</span></div>
+</div>
+<script>
+let score = 0, best = 0;
+const scEl = document.getElementById('sc');
+const bestEl = document.getElementById('best');
+window.PlayForge?.loadProgress().then(s => { if (s?.best) { best = s.best; bestEl.textContent = best; } });
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 60);
+camera.position.set(0, 1.5, 6);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x070b16);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const pt = new THREE.PointLight(0x00f0ff, 14, 24);
+pt.position.set(4, 4, 5);
+scene.add(pt);
+
+const cubes = [];
+for (let i = 0; i < 6; i++) {
+  const m = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.65, 0),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(i / 6, 0.85, 0.55), metalness: 0.4, roughness: 0.25 })
+  );
+  m.position.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 1.5);
+  scene.add(m); cubes.push(m);
+}
+
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+addEventListener('pointerdown', (e) => {
+  ptr.x = (e.clientX / innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(cubes);
+  if (hits.length) {
+    const obj = hits[0].object;
+    score += 20;
+    scEl.textContent = score;
+    window.PlayForge?.reportLiveScore(score);
+    if (score > best) { best = score; bestEl.textContent = best; window.PlayForge?.saveProgress({ best }, 'Kỷ lục 3D: ' + best); }
+    window.PlayForge?.submitScore(score);
+    obj.position.set((Math.random() - 0.5) * 4.5, (Math.random() - 0.5) * 4.5, (Math.random() - 0.5) * 1.5);
+  }
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+(function anim() {
+  requestAnimationFrame(anim);
+  cubes.forEach((c, idx) => { c.rotation.x += 0.02; c.rotation.y += 0.025 + idx * 0.002; });
+  renderer.render(scene, camera);
+})();
 </script>
 </body>
 </html>`

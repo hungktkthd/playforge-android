@@ -65,7 +65,7 @@ export interface SaveProgressPayload {
 }
 
 export interface BuiltinGame {
-  id: 'caro' | 'quiz' | 'snake';
+  id: 'caro' | 'quiz' | 'snake' | 'racing3d' | 'stack3d' | 'shooter3d';
   title: string;
   subtitle: string;
   description: string;
@@ -75,6 +75,7 @@ export interface BuiltinGame {
   minPlayers: number;
   maxPlayers: number;
   tags: string[];
+  category?: 'action' | 'brain';
 }
 
 export interface MapData {
@@ -163,6 +164,7 @@ export interface ServerHealth {
   name: string;
   port: number;
   googleAuthConfigured?: boolean;
+  publicUrl?: string | null;
   lanUrls: string[];
   onlineUsers: number;
   roomCount: number;

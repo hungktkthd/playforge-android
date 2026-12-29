@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Box,
   Cloud,
   Code2,
   Flame,
@@ -12,6 +13,8 @@ import {
   Search,
   Sparkles,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type {
   BuiltinGame,
@@ -21,6 +24,7 @@ import type {
   UserProgressStore,
 } from '../types';
 import { BUILTIN_GAMES } from '../lib/api';
+import { Hero3DCanvas } from './Hero3DCanvas';
 
 interface HubScreenProps {
   profile: PlayerProfile;
@@ -29,6 +33,9 @@ interface HubScreenProps {
   onlineUsers: number;
   roomCount: number;
   connected: boolean;
+  showHero3D: boolean;
+  sfxMuted: boolean;
+  onToggleSfx: () => void;
   customGames: CustomGame[];
   onPlayBuiltinSolo: (game: BuiltinGame) => void;
   onCreateOnlineRoom: (game: { id: string; title: string; icon: string }) => void;
@@ -42,8 +49,8 @@ interface HubScreenProps {
 
 const FILTER_CHIPS = [
   { key: 'all', label: 'Tất cả' },
-  { key: 'code', label: 'HTML5 Code' },
-  { key: 'map', label: 'Map Tự Tạo' },
+  { key: 'code', label: 'HTML5 / 3D' },
+  { key: 'map', label: 'Map 3D' },
   { key: 'url', label: 'Link Web' },
   { key: 'arcade', label: 'Arcade' },
 ];
@@ -55,6 +62,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   onlineUsers,
   roomCount,
   connected,
+  showHero3D,
+  sfxMuted,
+  onToggleSfx,
   customGames,
   onPlayBuiltinSolo,
   onCreateOnlineRoom,
@@ -67,6 +77,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [builtinCat, setBuiltinCat] = useState<'all' | 'action' | 'brain'>('all');
+
+  const filteredBuiltin = useMemo(() => {
+    if (builtinCat === 'all') return BUILTIN_GAMES;
+    return BUILTIN_GAMES.filter((g) => g.category === builtinCat);
+  }, [builtinCat]);
 
   const continueList = useMemo(() => {
     return Object.values(progress.games || {})
@@ -94,8 +110,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   }, [customGames, query, filter]);
 
   return (
-    <div className="px-4 pt-3 pb-24 space-y-6 max-w-2xl mx-auto">
-      {/* Top Account & Sync Strip */}
+    <div className="px-4 pt-3 pb-28 space-y-6 max-w-2xl mx-auto">
+      {/* Top Account & Sound Strip */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -127,75 +143,92 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   <span className="text-emerald-300">{profile.email || 'Đã đồng bộ Cloud'}</span>
                 </>
               ) : (
-                <span>Chế độ Khách • Lưu cục bộ</span>
+                <span>Khách • Lưu cục bộ</span>
               )}
             </div>
           </div>
         </button>
 
-        {!isSignedIn ? (
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={onOpenProfileAuth}
-            className="touch-btn shrink-0 px-3 py-2 rounded-xl bg-white text-slate-900 font-extrabold text-[11px] flex items-center gap-1.5 shadow-md active:scale-95"
+            onClick={onToggleSfx}
+            title={sfxMuted ? 'Bật âm thanh 3D' : 'Tắt âm thanh 3D'}
+            className="touch-btn p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-cyan-300"
           >
-            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
-              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z" />
-              <path fill="#FBBC05" d="M5.3 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.3C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l4-3.1z" />
-              <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5z" />
-            </svg>
-            Đăng nhập Google
+            {sfxMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4" />}
           </button>
-        ) : (
-          <div className="shrink-0 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-black text-emerald-300 flex items-center gap-1">
-            <Cloud className="w-3.5 h-3.5" /> Đã lưu Cloud
-          </div>
-        )}
+
+          {!isSignedIn ? (
+            <button
+              type="button"
+              onClick={onOpenProfileAuth}
+              className="touch-btn btn-3d shrink-0 px-3 py-2 rounded-xl bg-white text-slate-900 font-extrabold text-[11px] flex items-center gap-1.5"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z" />
+                <path fill="#FBBC05" d="M5.3 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.3C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5z" />
+              </svg>
+              Google
+            </button>
+          ) : (
+            <div className="shrink-0 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-black text-emerald-300 flex items-center gap-1">
+              <Cloud className="w-3.5 h-3.5" /> Cloud
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Top Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-[#131C38] via-[#1C1443] to-[#0E182E] border border-cyan-500/30 neon-ring">
-        <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cyan-500/15 blur-2xl pointer-events-none" />
-        <div className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-violet-600/20 blur-2xl pointer-events-none" />
+      {/* Live 3D WebGL Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-[#0F1634] via-[#1C1245] to-[#0B1228] border border-cyan-500/40 card-3d min-h-[218px] flex flex-col justify-between">
+        {showHero3D && (
+          <div className="absolute inset-0 z-0 opacity-90">
+            <Hero3DCanvas />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#090B14]/88 via-[#090B14]/55 to-transparent z-[1] pointer-events-none" />
 
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/70 border border-slate-700/70 text-[11px] font-bold">
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/75 border border-cyan-500/30 text-[11px] font-bold backdrop-blur-md">
             <span
               className={`w-2 h-2 rounded-full ${
                 connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
               }`}
             />
             <span className={connected ? 'text-emerald-300' : 'text-rose-300'}>
-              {connected ? `${onlineUsers} Online • ${roomCount} Phòng mở` : 'Đang kết nối máy chủ...'}
+              {connected ? `${onlineUsers} Online • ${roomCount} Phòng` : 'Đang kết nối...'}
             </span>
           </div>
-          <span className="text-[11px] font-extrabold text-cyan-300 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30">
-            ANDROID HUB
+          <span className="text-[10px] font-black text-cyan-200 px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 flex items-center gap-1 backdrop-blur-md">
+            <Box className="w-3 h-3" /> 3D • 4G / WI-FI
           </span>
         </div>
 
-        <h1 className="relative z-10 text-2xl font-black tracking-tight text-white leading-tight">
-          PlayForge <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-violet-400">Arcade</span>
-        </h1>
-        <p className="relative z-10 text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-          Chơi mọi game Online Multiplayer, tự sáng tạo mini-game & lưu quá trình chơi tự động theo tài khoản Google.
-        </p>
+        <div className="relative z-10 max-w-[82%]">
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight glow-text-3d">
+            PlayForge <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-violet-400">3D Hub</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-200/90 mt-1.5 leading-relaxed">
+            6 game 3D WebGL chơi mượt trên 4G & Wi-Fi, tự tạo map/game 3D và lưu tiến trình Cloud.
+          </p>
+        </div>
 
         <div className="relative z-10 flex gap-2.5 mt-4">
           <button
             type="button"
             onClick={onOpenRooms}
-            className="touch-btn flex-1 py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-cyan-500/25 active:scale-[0.98]"
+            className="touch-btn btn-3d flex-1 py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5"
           >
-            <Users className="w-4 h-4" /> Vào phòng Online
+            <Users className="w-4 h-4" /> Phòng Online
           </button>
           <button
             type="button"
             onClick={onOpenStudio}
-            className="touch-btn flex-1 py-2.5 px-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-violet-400/50 text-violet-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.98]"
+            className="touch-btn btn-3d flex-1 py-2.5 px-3.5 rounded-2xl bg-slate-900/90 border border-violet-400/60 text-violet-100 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5"
           >
-            <PlusCircle className="w-4 h-4 text-violet-400" /> Tự tạo Game
+            <PlusCircle className="w-4 h-4 text-violet-300" /> Tạo Game 3D
           </button>
         </div>
       </div>
@@ -221,7 +254,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                 key={entry.gameId}
                 type="button"
                 onClick={() => onResumeSavedGame(entry)}
-                className="touch-btn shrink-0 w-52 glass-panel rounded-2xl p-3 border-emerald-500/30 hover:border-emerald-400/60 text-left space-y-2 transition"
+                className="touch-btn card-3d shrink-0 w-52 glass-panel rounded-2xl p-3 border-emerald-500/35 text-left space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xl">{entry.gameIcon}</span>
@@ -247,33 +280,55 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </section>
       )}
 
-      {/* Built-in Realtime Multiplayer Games */}
+      {/* 6 Built-in 3D Games */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-black flex items-center gap-2 text-white">
-            <Flame className="w-5 h-5 text-amber-400" /> Game Online Có Sẵn
+            <Flame className="w-5 h-5 text-amber-400" /> Game 3D Nổi Bật ({BUILTIN_GAMES.length})
           </h2>
-          <span className="text-[11px] text-slate-400 font-semibold">Realtime Multiplayer</span>
+          <div className="flex gap-1">
+            {[
+              { key: 'all', label: 'Tất cả' },
+              { key: 'action', label: 'Đua & Hành động' },
+              { key: 'brain', label: 'Trí tuệ' },
+            ].map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setBuiltinCat(c.key as 'all' | 'action' | 'brain')}
+                className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition ${
+                  builtinCat === c.key
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                    : 'bg-slate-900/70 border-slate-800 text-slate-400'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3">
-          {BUILTIN_GAMES.map((game) => {
+        <div className="grid grid-cols-1 gap-3.5">
+          {filteredBuiltin.map((game) => {
             const saved = progress.games?.[game.id];
             return (
               <div
                 key={game.id}
-                className={`rounded-2xl p-4 bg-gradient-to-br ${game.gradient} border border-slate-700/60 flex flex-col gap-3`}
+                className={`card-3d rounded-2xl p-4 bg-gradient-to-br ${game.gradient} border border-slate-600/50 flex flex-col gap-3`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-950/70 border border-white/10 flex items-center justify-center text-2xl shrink-0">
+                  <div
+                    className="w-12 h-12 rounded-2xl bg-slate-950/75 border flex items-center justify-center text-2xl shrink-0"
+                    style={{ borderColor: `${game.accent}66` }}
+                  >
                     {game.icon}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-black text-white text-base truncate">{game.title}</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <h3 className="font-black text-white text-base">{game.title}</h3>
                       {saved?.checkpoint ? (
                         <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">
-                          💾 Đang lưu dở
+                          💾 Đang lưu
                         </span>
                       ) : saved?.bestScore ? (
                         <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
@@ -282,7 +337,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       ) : null}
                     </div>
                     <p className="text-[11px] font-bold text-cyan-300 mt-0.5">{game.subtitle}</p>
-                    <p className="text-xs text-slate-300 mt-1 line-clamp-2">{game.description}</p>
+                    <p className="text-xs text-slate-200/90 mt-1 line-clamp-2">{game.description}</p>
                   </div>
                 </div>
 
@@ -291,7 +346,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     {game.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-950/60 text-slate-300 border border-slate-700/60"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-950/65 text-slate-200 border border-slate-700/70"
                       >
                         {tag}
                       </span>
@@ -301,17 +356,17 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => onPlayBuiltinSolo(game)}
-                      className="touch-btn py-2.5 px-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-xs font-extrabold text-white flex items-center justify-center gap-1.5"
+                      className="touch-btn btn-3d py-2.5 px-3 rounded-xl bg-slate-900/90 border border-slate-600/80 text-xs font-extrabold text-white flex items-center justify-center gap-1.5"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
-                      {saved?.checkpoint ? 'Chơi tiếp' : 'Chơi đơn'}
+                      {saved?.checkpoint ? 'Chơi tiếp 3D' : 'Chơi 3D ngay'}
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         onCreateOnlineRoom({ id: game.id, title: game.title, icon: game.icon })
                       }
-                      className="touch-btn py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20"
+                      className="touch-btn btn-3d py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5"
                     >
                       <Users className="w-3.5 h-3.5" /> Đấu Online
                     </button>
@@ -338,7 +393,6 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </button>
         </div>
 
-        {/* Search & Filter */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -373,19 +427,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={onOpenStudio}
-              className="px-4 py-2 rounded-xl bg-violet-600 text-xs font-extrabold text-white"
+              className="btn-3d px-4 py-2 rounded-xl bg-violet-600 text-xs font-extrabold text-white"
             >
               Mở Game Studio tạo ngay
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {filteredCustom.map((game) => {
               const saved = progress.games?.[game.id];
               return (
                 <div
                   key={game.id}
-                  className="glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-3 hover:border-cyan-500/40 transition"
+                  className="glass-panel card-3d rounded-2xl p-3.5 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
@@ -402,7 +456,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 text-[10px] font-bold text-slate-300 border border-slate-800">
                           {game.type === 'map' ? (
                             <>
-                              <Map className="w-3 h-3 text-amber-400" /> Map Studio
+                              <Map className="w-3 h-3 text-amber-400" /> Map 3D
                             </>
                           ) : game.type === 'url' ? (
                             <>
@@ -410,15 +464,12 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                             </>
                           ) : (
                             <>
-                              <Code2 className="w-3 h-3 text-cyan-400" /> HTML5 Code
+                              <Code2 className="w-3 h-3 text-cyan-400" /> HTML5 / 3D
                             </>
                           )}
                         </span>
                         {saved?.checkpoint && (
                           <span className="text-[10px] font-bold text-emerald-300">💾 Có bản lưu</span>
-                        )}
-                        {!saved?.checkpoint && saved?.completed && (
-                          <span className="text-[10px] font-bold text-amber-300">✅ Đã phá đảo</span>
                         )}
                       </div>
                     </div>
@@ -449,7 +500,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => onPlayCustomGame(game)}
-                      className="touch-btn flex-1 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-black flex items-center justify-center gap-1"
+                      className="touch-btn btn-3d flex-1 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-black flex items-center justify-center gap-1"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       {saved?.checkpoint ? 'Chơi tiếp' : 'Chơi ngay'}
@@ -460,7 +511,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                         onCreateOnlineRoom({ id: game.id, title: game.title, icon: game.icon })
                       }
                       title="Tạo phòng đua điểm Online 60 giây"
-                      className="touch-btn px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-bold flex items-center gap-1"
+                      className="touch-btn px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700 text-cyan-300 text-xs font-bold flex items-center gap-1"
                     >
                       <Users className="w-3.5 h-3.5" /> Đua
                     </button>

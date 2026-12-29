@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: playforge-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: AUTH_SECRET
+        generateValue: true
