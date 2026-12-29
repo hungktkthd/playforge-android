@@ -166,6 +166,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const maze = await mazeRes.json();
   assert.ok(maze.entries.length >= 1, 'mazeball3d leaderboard should be seeded');
   assert.equal(maze.entries[0].gameId, 'mazeball3d');
+
+  const poolRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=pool3d`);
+  const pool = await poolRes.json();
+  assert.ok(pool.entries.length >= 1, 'pool3d leaderboard should be seeded');
+  assert.equal(pool.entries[0].gameId, 'pool3d');
+
+  const runnerRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=runner3d`);
+  const runner = await runnerRes.json();
+  assert.ok(runner.entries.length >= 1, 'runner3d leaderboard should be seeded');
+  assert.equal(runner.entries[0].gameId, 'runner3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -447,6 +457,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(mazeProg.status, 200);
   const mazeData = await mazeProg.json();
   assert.ok(mazeData.user.badges.includes('🌀 Bậc Thầy Bi Lăn 3D'));
+
+  const poolProg = await fetch(`${BASE_URL}/api/progress/pool3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Bi-a Neon 3D',
+      gameIcon: '🎱',
+      score: 350,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(poolProg.status, 200);
+  const poolData = await poolProg.json();
+  assert.ok(poolData.user.badges.includes('🎱 Cơ Thủ Neon 3D'));
+
+  const runnerProg = await fetch(`${BASE_URL}/api/progress/runner3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Chạy Vượt Chướng Ngại 3D',
+      gameIcon: '🏃',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(runnerProg.status, 200);
+  const runnerData = await runnerProg.json();
+  assert.ok(runnerData.user.badges.includes('🏃 Thần Tốc Runner 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

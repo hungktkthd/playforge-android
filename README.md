@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **28 game 3D WebGL**, **PlayForge Game Studio 3D (6 game tự tạo mẫu)**, **Đăng nhập Google + Lưu tiến trình Cloud**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **30 game 3D WebGL**, **PlayForge Game Studio 3D (6 game tự tạo mẫu)**, **Đăng nhập Google + Lưu tiến trình Cloud**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 28 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 30 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -27,27 +27,29 @@
 11. **🧱 Đập Gạch Neon 3D** — Đỡ bóng phá gạch giáp 2 máu & nhặt vật phẩm mở rộng thanh đỡ
 12. **🦘 Nhảy Đệm Neon 3D** — Nhảy vô tận qua bệ neon, đệm lò xo xanh & sao vàng
 13. **🛡️ Đấu Trường Xe Tăng 3D** — Né đạn sau 4 trụ chắn, chạm sân đấu tự ngắm bắn từng đợt địch
+14. **🏃 Chạy Vượt Chướng Ngại 3D** — 3 làn tốc độ cao, nhảy rào laser, xu vàng & Khiên năng lượng
 
 ### 🧠 Trí tuệ & Chiến thuật
-14. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
-15. **🧠 Đố Vui Tốc Độ 3D** — Quiz Arena tối đa 8 người, **40 câu hỏi** đa chủ đề
-16. **🧩 Xếp Gạch 3D** — Tetris 3D có Ghost Piece & lưu bàn cờ
-17. **🧊 Lật Thẻ Trí Nhớ 3D** — 3 cấp độ & thẻ 3D lật 180°
-18. **💣 Dò Mìn 3D Neon** — Bàn cờ 8×8 khối 3D, chạm đầu luôn an toàn & cắm cờ
-19. **🔢 2048 Neon 3D** — Ghép khối số 3D phát sáng, có Hoàn tác & tự lưu bàn cờ
-20. **⚡ Nhớ Chuỗi Ánh Sáng 3D** — 4 tinh thể âm thanh phát sáng, rèn phản xạ & trí nhớ
-21. **🧩 Trượt Số Neon 3D** — Sliding Puzzle 3×3 / 4×4 phát sáng xanh ngọc khi đúng chỗ
-22. **💎 Xếp Kim Cương 3D** — Match-3 3D 6×6 5 loại tinh thể, combo nổ liên hoàn & nút gợi ý
-23. **🌀 Mê Cung Bi Lăn 3D** — Nghiêng bàn cờ 3D lăn bi qua mê cung ngẫu nhiên né bẫy đỏ
+15. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
+16. **🧠 Đố Vui Tốc Độ 3D** — Quiz Arena tối đa 8 người, **40 câu hỏi** đa chủ đề
+17. **🧩 Xếp Gạch 3D** — Tetris 3D có Ghost Piece & lưu bàn cờ
+18. **🧊 Lật Thẻ Trí Nhớ 3D** — 3 cấp độ & thẻ 3D lật 180°
+19. **💣 Dò Mìn 3D Neon** — Bàn cờ 8×8 khối 3D, chạm đầu luôn an toàn & cắm cờ
+20. **🔢 2048 Neon 3D** — Ghép khối số 3D phát sáng, có Hoàn tác & tự lưu bàn cờ
+21. **⚡ Nhớ Chuỗi Ánh Sáng 3D** — 4 tinh thể âm thanh phát sáng, rèn phản xạ & trí nhớ
+22. **🧩 Trượt Số Neon 3D** — Sliding Puzzle 3×3 / 4×4 phát sáng xanh ngọc khi đúng chỗ
+23. **💎 Xếp Kim Cương 3D** — Match-3 3D 6×6 5 loại tinh thể, combo nổ liên hoàn & nút gợi ý
+24. **🌀 Mê Cung Bi Lăn 3D** — Nghiêng bàn cờ 3D lăn bi qua mê cung ngẫu nhiên né bẫy đỏ
 
 ### ⚽ Thể thao & Độ chính xác
-24. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
-25. **🎳 Bowling Neon 3D** — 10 pin vật lý 3D, Strike/Spare & thanh lực ném
-26. **🏀 Bóng Rổ Neon 3D** — SWISH, rổ di chuyển & ON FIRE x2 điểm
-27. **🎯 Bắn Bia Phản Xạ 3D** — Tâm vàng, combo & thống kê độ chính xác %
-28. **⛳ Mini Golf Neon 3D** — 9 hố neon, chướng ngại di chuyển, thanh lực & Hole-in-One
+25. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
+26. **🎳 Bowling Neon 3D** — 10 pin vật lý 3D, Strike/Spare & thanh lực ném
+27. **🏀 Bóng Rổ Neon 3D** — SWISH, rổ di chuyển & ON FIRE x2 điểm
+28. **🎯 Bắn Bia Phản Xạ 3D** — Tâm vàng, combo & thống kê độ chính xác %
+29. **⛳ Mini Golf Neon 3D** — 9 hố neon, chướng ngại di chuyển, thanh lực & Hole-in-One
+30. **🎱 Bi-a Neon 3D** — 6 lỗ vật lý đàn hồi, phá tam giác 6 bi & dọn bàn +250đ
 
-> Tất cả 28 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng**, **Bảng xếp hạng (mở chơi ngay 1 chạm + skeleton mượt)**, **Tiêu Điểm Hôm Nay**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
+> Tất cả 30 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng**, **Bảng xếp hạng (mở chơi ngay 1 chạm + skeleton mượt)**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh (Mặc định / Chưa chơi / Kỷ lục cao)**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
 
 ---
 
@@ -62,7 +64,7 @@
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (32 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (34 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.

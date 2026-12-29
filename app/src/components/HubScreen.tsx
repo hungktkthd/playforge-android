@@ -104,6 +104,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [builtinCat, setBuiltinCat] = useState<'all' | 'fav' | 'action' | 'brain' | 'sports'>('all');
+  const [sortBy, setSortBy] = useState<'default' | 'unplayed' | 'highscore'>('default');
   const [showGuide, setShowGuide] = useState(false);
 
   const filteredBuiltin = useMemo(() => {
@@ -113,13 +114,32 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       if (builtinCat !== 'all' && builtinCat !== 'fav' && g.category !== builtinCat) return false;
       return true;
     });
-    if (!q) return catMatched;
-    const titleHits = catMatched.filter(
-      (g) => g.title.toLowerCase().includes(q) || g.subtitle.toLowerCase().includes(q)
-    );
-    if (titleHits.length > 0) return titleHits;
-    return catMatched.filter((g) => g.description.toLowerCase().includes(q));
-  }, [builtinCat, favorites, query]);
+    let result = catMatched;
+    if (q) {
+      const titleHits = catMatched.filter(
+        (g) => g.title.toLowerCase().includes(q) || g.subtitle.toLowerCase().includes(q)
+      );
+      result =
+        titleHits.length > 0
+          ? titleHits
+          : catMatched.filter((g) => g.description.toLowerCase().includes(q));
+    }
+    if (sortBy === 'unplayed') {
+      return [...result].sort((a, b) => {
+        const pa = progress.games?.[a.id]?.playCount ? 1 : 0;
+        const pb = progress.games?.[b.id]?.playCount ? 1 : 0;
+        return pa - pb;
+      });
+    }
+    if (sortBy === 'highscore') {
+      return [...result].sort((a, b) => {
+        const sa = progress.games?.[a.id]?.bestScore || 0;
+        const sb = progress.games?.[b.id]?.bestScore || 0;
+        return sb - sa;
+      });
+    }
+    return result;
+  }, [builtinCat, favorites, query, sortBy, progress.games]);
 
   const continueList = useMemo(() => {
     return Object.values(progress.games || {})
@@ -432,20 +452,38 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       <section className="space-y-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-black flex items-center gap-2 text-white">
-              <Flame className="w-5 h-5 text-amber-400" /> Game 3D Nổi Bật ({filteredBuiltin.length})
+            <h2 className="text-base font-black flex items-center gap-1.5 text-white min-w-0 truncate">
+              <Flame className="w-5 h-5 text-amber-400 shrink-0" />
+              <span className="truncate">Game 3D ({filteredBuiltin.length})</span>
             </h2>
-            <button
-              type="button"
-              onClick={() => {
-                const pool = BUILTIN_GAMES;
-                const pick = pool[Math.floor(Math.random() * pool.length)];
-                if (pick) onPlayBuiltinSolo(pick);
-              }}
-              className="touch-btn shrink-0 px-2.5 py-1 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-[11px] font-black flex items-center gap-1"
-            >
-              <Dices className="w-3.5 h-3.5" /> Ngẫu nhiên
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setSortBy((s) =>
+                    s === 'default' ? 'unplayed' : s === 'unplayed' ? 'highscore' : 'default'
+                  )
+                }
+                className="touch-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-[10px] font-black whitespace-nowrap"
+              >
+                {sortBy === 'default'
+                  ? '↕ Mặc định'
+                  : sortBy === 'unplayed'
+                  ? '🆕 Chưa chơi'
+                  : '🏆 Kỷ lục'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const pool = BUILTIN_GAMES;
+                  const pick = pool[Math.floor(Math.random() * pool.length)];
+                  if (pick) onPlayBuiltinSolo(pick);
+                }}
+                className="touch-btn px-2.5 py-1 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-[11px] font-black flex items-center gap-1"
+              >
+                <Dices className="w-3.5 h-3.5" /> Ngẫu nhiên
+              </button>
+            </div>
           </div>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[

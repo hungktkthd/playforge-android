@@ -168,6 +168,12 @@ const Tank3DGame = lazy(() =>
 const MazeBall3DGame = lazy(() =>
   import('./games/MazeBall3DGame').then((m) => ({ default: m.MazeBall3DGame }))
 );
+const Pool3DGame = lazy(() =>
+  import('./games/Pool3DGame').then((m) => ({ default: m.Pool3DGame }))
+);
+const Runner3DGame = lazy(() =>
+  import('./games/Runner3DGame').then((m) => ({ default: m.Runner3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -222,6 +228,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'match3d',
   'tank3d',
   'mazeball3d',
+  'pool3d',
+  'runner3d',
 ]);
 
 export default function App() {
@@ -1742,6 +1750,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('mazeball3d', 'Mê Cung Bi Lăn 3D', sc, '🌀')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'pool3d' && (
+                <Pool3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.pool3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('pool3d', {
+                      gameTitle: 'Bi-a Neon 3D',
+                      gameIcon: '🎱',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('pool3d', 'Bi-a Neon 3D', sc, '🎱')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'runner3d' && (
+                <Runner3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.runner3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('runner3d', {
+                      gameTitle: 'Chạy Vượt Chướng Ngại 3D',
+                      gameIcon: '🏃',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('runner3d', 'Chạy Vượt Chướng Ngại 3D', sc, '🏃')}
                 />
               )}
               {activePlay.kind === 'custom' && (
