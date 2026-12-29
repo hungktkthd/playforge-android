@@ -619,7 +619,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-black flex items-center gap-2 text-white">
-            <Sparkles className="w-5 h-5 text-cyan-400" /> Kho Game Tự Tạo ({customGames.length})
+            <Sparkles className="w-5 h-5 text-cyan-400" /> Kho Game Tự Tạo ({customGames.length === 0 && !connected && !showOffline ? '⏳' : customGames.length})
           </h2>
           <button
             type="button"

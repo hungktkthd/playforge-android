@@ -283,6 +283,76 @@ export const QUIZ_BANK = [
     options: ['Báo đốm', 'Hổ', 'Gấu xám', 'Sói xám'],
     answer: 1,
     category: 'Đời sống'
+  },
+  {
+    id: 'q41',
+    question: 'Sông nào dài nhất chảy qua lãnh thổ Việt Nam?',
+    options: ['Sông Hồng', 'Sông Mê Kông (Cửu Long)', 'Sông Đà', 'Sông Đồng Nai'],
+    answer: 1,
+    category: 'Địa lý'
+  },
+  {
+    id: 'q42',
+    question: 'Trong bóng đá, mỗi đội thi đấu chính thức trên sân có bao nhiêu cầu thủ (gồm thủ môn)?',
+    options: ['9 cầu thủ', '10 cầu thủ', '11 cầu thủ', '12 cầu thủ'],
+    answer: 2,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q43',
+    question: 'Hành tinh nào được mệnh danh là "Hành tinh Đỏ"?',
+    options: ['Sao Kim', 'Sao Hỏa', 'Sao Thủy', 'Sao Mộc'],
+    answer: 1,
+    category: 'Vũ trụ'
+  },
+  {
+    id: 'q44',
+    question: 'Ngôn ngữ lập trình nào chạy trực tiếp trong mọi trình duyệt web hiện đại?',
+    options: ['JavaScript', 'C++', 'Swift', 'Kotlin'],
+    answer: 0,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q45',
+    question: 'Đơn vị đo tốc độ truyền tải dữ liệu Internet phổ biến là gì?',
+    options: ['Hz', 'Mbps', 'kWh', 'Ohm'],
+    answer: 1,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q46',
+    question: 'Quốc gia nào đăng cai Thế vận hội Olympic Mùa hè 2024?',
+    options: ['Nhật Bản', 'Pháp', 'Mỹ', 'Anh'],
+    answer: 1,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q47',
+    question: 'Khí nào chiếm tỷ lệ lớn nhất trong bầu khí quyển Trái Đất?',
+    options: ['Oxy', 'Nitơ', 'CO2', 'Hydro'],
+    answer: 1,
+    category: 'Khoa học'
+  },
+  {
+    id: 'q48',
+    question: 'Trong cờ vua, quân cờ nào có thể nhảy qua các quân cờ khác?',
+    options: ['Xe', 'Tượng', 'Mã', 'Hậu'],
+    answer: 2,
+    category: 'Game'
+  },
+  {
+    id: 'q49',
+    question: 'Thủ đô của Việt Nam là thành phố nào?',
+    options: ['TP. Hồ Chí Minh', 'Đà Nẵng', 'Hà Nội', 'Huế'],
+    answer: 2,
+    category: 'Địa lý'
+  },
+  {
+    id: 'q50',
+    question: 'Trong Three.js / WebGL, đối tượng nào quyết định góc nhìn 3D trên màn hình?',
+    options: ['Mesh', 'Camera', 'Texture', 'Buffer'],
+    answer: 1,
+    category: 'Công nghệ'
   }
 ];
 

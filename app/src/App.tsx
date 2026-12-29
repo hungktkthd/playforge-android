@@ -210,6 +210,12 @@ const Heli3DGame = lazy(() =>
 const Checkers3DGame = lazy(() =>
   import('./games/Checkers3DGame').then((m) => ({ default: m.Checkers3DGame }))
 );
+const Tower3DGame = lazy(() =>
+  import('./games/Tower3DGame').then((m) => ({ default: m.Tower3DGame }))
+);
+const Meteor3DGame = lazy(() =>
+  import('./games/Meteor3DGame').then((m) => ({ default: m.Meteor3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -278,6 +284,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'curling3d',
   'heli3d',
   'checkers3d',
+  'tower3d',
+  'meteor3d',
 ]);
 
 export default function App() {
@@ -2038,6 +2046,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('checkers3d', 'Cờ Đam Neon 3D', sc, '♟️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'tower3d' && (
+                <Tower3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.tower3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('tower3d', {
+                      gameTitle: 'Tháp Hà Nội Neon 3D',
+                      gameIcon: '🗼',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('tower3d', 'Tháp Hà Nội Neon 3D', sc, '🗼')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'meteor3d' && (
+                <Meteor3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.meteor3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('meteor3d', {
+                      gameTitle: 'Né Mưa Thiên Thạch 3D',
+                      gameIcon: '☄️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('meteor3d', 'Né Mưa Thiên Thạch 3D', sc, '☄️')}
                 />
               )}
               {activePlay.kind === 'custom' && (

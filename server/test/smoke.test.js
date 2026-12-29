@@ -243,10 +243,20 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const checkers = await checkersRes.json();
   assert.ok(checkers.entries.length >= 1, 'checkers3d leaderboard should be seeded');
   assert.equal(checkers.entries[0].gameId, 'checkers3d');
+
+  const towerRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=tower3d`);
+  const tower = await towerRes.json();
+  assert.ok(tower.entries.length >= 1, 'tower3d leaderboard should be seeded');
+  assert.equal(tower.entries[0].gameId, 'tower3d');
+
+  const meteorRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=meteor3d`);
+  const meteor = await meteorRes.json();
+  assert.ok(meteor.entries.length >= 1, 'meteor3d leaderboard should be seeded');
+  assert.equal(meteor.entries[0].gameId, 'meteor3d');
 });
 
-test('Quiz bank has >= 40 questions and custom games seed >= 8 items', async () => {
-  assert.ok(QUIZ_BANK.length >= 40, `Expected >= 40 quiz questions, got ${QUIZ_BANK.length}`);
+test('Quiz bank has >= 50 questions and custom games seed >= 8 items', async () => {
+  assert.ok(QUIZ_BANK.length >= 50, `Expected >= 50 quiz questions, got ${QUIZ_BANK.length}`);
   const res = await fetch(`${BASE_URL}/api/games`);
   assert.equal(res.status, 200);
   const data = await res.json();
@@ -736,6 +746,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(checkersProg.status, 200);
   const checkersData = await checkersProg.json();
   assert.ok(checkersData.user.badges.includes('♟️ Kiện Tướng Cờ Đam 3D'));
+
+  const towerProg = await fetch(`${BASE_URL}/api/progress/tower3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Tháp Hà Nội Neon 3D',
+      gameIcon: '🗼',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(towerProg.status, 200);
+  const towerData = await towerProg.json();
+  assert.ok(towerData.user.badges.includes('🗼 Trí Tuệ Tháp Hà Nội 3D'));
+
+  const meteorProg = await fetch(`${BASE_URL}/api/progress/meteor3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Né Mưa Thiên Thạch 3D',
+      gameIcon: '☄️',
+      score: 280,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(meteorProg.status, 200);
+  const meteorData = await meteorProg.json();
+  assert.ok(meteorData.user.badges.includes('☄️ Kẻ Sống Sót Thiên Thạch 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

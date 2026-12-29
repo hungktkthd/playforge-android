@@ -196,6 +196,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '🥌 Cao Thủ Đẩy Đá 3D', hint: 'Đẩy Đá Băng 3D ≥ 300 đ', unlocked: badgeSet.has('🥌 Cao Thủ Đẩy Đá 3D') || (gm.curling3d?.bestScore || 0) >= 300 },
     { label: '🚁 Phi Công Hầm Neon 3D', hint: 'Trực Thăng 3D ≥ 260 đ', unlocked: badgeSet.has('🚁 Phi Công Hầm Neon 3D') || (gm.heli3d?.bestScore || 0) >= 260 },
     { label: '♟️ Kiện Tướng Cờ Đam 3D', hint: 'Cờ Đam 3D ≥ 280 đ', unlocked: badgeSet.has('♟️ Kiện Tướng Cờ Đam 3D') || (gm.checkers3d?.bestScore || 0) >= 280 },
+    { label: '🗼 Trí Tuệ Tháp Hà Nội 3D', hint: 'Tháp Hà Nội 3D ≥ 260 đ', unlocked: badgeSet.has('🗼 Trí Tuệ Tháp Hà Nội 3D') || (gm.tower3d?.bestScore || 0) >= 260 },
+    { label: '☄️ Kẻ Sống Sót Thiên Thạch 3D', hint: 'Mưa Thiên Thạch 3D ≥ 260 đ', unlocked: badgeSet.has('☄️ Kẻ Sống Sót Thiên Thạch 3D') || (gm.meteor3d?.bestScore || 0) >= 260 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;
