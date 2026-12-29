@@ -120,6 +120,12 @@ const Bowling3DGame = lazy(() =>
 const Whack3DGame = lazy(() =>
   import('./games/Whack3DGame').then((m) => ({ default: m.Whack3DGame }))
 );
+const Basketball3DGame = lazy(() =>
+  import('./games/Basketball3DGame').then((m) => ({ default: m.Basketball3DGame }))
+);
+const FruitSlice3DGame = lazy(() =>
+  import('./games/FruitSlice3DGame').then((m) => ({ default: m.FruitSlice3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -158,6 +164,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'penalty3d',
   'bowling3d',
   'whack3d',
+  'basketball3d',
+  'fruitslice3d',
 ]);
 
 export default function App() {
@@ -182,6 +190,7 @@ export default function App() {
   const [lbRefresh, setLbRefresh] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => sfx.isMuted());
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(() => sfx.isBgmEnabled());
   const pendingJoinCodeRef = React.useRef<string | null>(null);
 
   const notify = useCallback((msg: string) => {
@@ -191,7 +200,15 @@ export default function App() {
   const handleToggleSfx = useCallback(() => {
     const nextMuted = sfx.toggleMute();
     setSfxMuted(nextMuted);
+    setBgmEnabled(sfx.isBgmEnabled());
     notify(nextMuted ? '🔇 Đã tắt âm thanh hiệu ứng' : '🔊 Đã bật âm thanh 3D');
+  }, [notify]);
+
+  const handleToggleBgm = useCallback(() => {
+    const nextOn = sfx.toggleBgm();
+    setBgmEnabled(nextOn);
+    if (nextOn) setSfxMuted(false);
+    notify(nextOn ? '🎵 Đã bật nhạc nền Synthwave 3D' : '🎵 Đã tắt nhạc nền');
   }, [notify]);
 
   const handleToggleFavorite = useCallback(
@@ -874,7 +891,9 @@ export default function App() {
             showOffline={showOfflineBanner}
             showHero3D={!activePlay && !activeRoom}
             sfxMuted={sfxMuted}
+            bgmEnabled={bgmEnabled}
             onToggleSfx={handleToggleSfx}
+            onToggleBgm={handleToggleBgm}
             onToggleFavorite={handleToggleFavorite}
             onClaimMission={handleClaimMission}
             customGames={customGames}
@@ -934,6 +953,8 @@ export default function App() {
               progress={progress}
               connected={connected}
               health={health}
+              bgmEnabled={bgmEnabled}
+              onToggleBgm={handleToggleBgm}
               customGames={customGames}
               onStartGoogleOAuth={handleStartGoogleOAuth}
               onQuickGoogleSignIn={handleQuickGoogleSignIn}
@@ -1212,6 +1233,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('whack3d', 'Đập Robot Neon 3D', sc, '🤖')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'basketball3d' && (
+                <Basketball3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.basketball3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('basketball3d', {
+                      gameTitle: 'Bóng Rổ Neon 3D',
+                      gameIcon: '🏀',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('basketball3d', 'Bóng Rổ Neon 3D', sc, '🏀')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'fruitslice3d' && (
+                <FruitSlice3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.fruitslice3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('fruitslice3d', {
+                      gameTitle: 'Chém Hoa Quả 3D',
+                      gameIcon: '⚔️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('fruitslice3d', 'Chém Hoa Quả 3D', sc, '⚔️')}
                 />
               )}
               {activePlay.kind === 'custom' && (

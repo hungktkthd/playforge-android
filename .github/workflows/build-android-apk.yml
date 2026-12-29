@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       - name: Setup Java 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -63,6 +63,6 @@ jobs:
             gh release upload latest PlayForge-Android.apk --clobber
           else
             gh release create latest PlayForge-Android.apk \
-              --title "PlayForge Android APK (Bản build tự động)" \
-              --notes "Tải trực tiếp file PlayForge-Android.apk về điện thoại Android để cài đặt. Sau khi mở app, vào tab Hồ Sơ để nhập địa chỉ Server Online/LAN."
+              --title "PlayForge 3D Android APK (Bản build tự động)" \
+              --notes "PlayForge 3D với 14 game 3D WebGL, Game Studio 3D, Chat Sảnh Chung, Ghép trận nhanh & kết nối 4G/5G/Wi-Fi tự động."
           fi

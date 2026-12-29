@@ -4,9 +4,11 @@ import {
   Eye,
   Globe,
   Map,
+  Redo2,
   Rocket,
   Sparkles,
   Trash2,
+  Undo2,
   X,
 } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
@@ -80,9 +82,33 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
 
   // Map editor state
   const [grid, setGrid] = useState<number[][]>(makeDefaultGrid);
+  const [history, setHistory] = useState<number[][][]>([]);
+  const [redoStack, setRedoStack] = useState<number[][][]>([]);
   const [brush, setBrush] = useState<number>(1);
   const [mapTheme, setMapTheme] = useState<'cyber' | 'lava' | 'forest'>('cyber');
   const [painting, setPainting] = useState(false);
+
+  const pushHistorySnapshot = (currentGrid: number[][]) => {
+    const snap = currentGrid.map((row) => [...row]);
+    setHistory((prev) => [...prev.slice(-24), snap]);
+    setRedoStack([]);
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    const prevSnap = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    setRedoStack((r) => [...r.slice(-24), grid.map((row) => [...row])]);
+    setGrid(prevSnap.map((row) => [...row]));
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const nextSnap = redoStack[redoStack.length - 1];
+    setRedoStack((r) => r.slice(0, -1));
+    setHistory((h) => [...h.slice(-24), grid.map((row) => [...row])]);
+    setGrid(nextSnap.map((row) => [...row]));
+  };
 
   // Code editor state
   const [code, setCode] = useState(HTML5_TEMPLATES[0].code);
@@ -130,6 +156,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
   };
 
   const clearInterior = () => {
+    pushHistorySnapshot(grid);
     const g: number[][] = Array.from({ length: ROWS }, (_, r) =>
       Array.from({ length: COLS }, (_, c) =>
         r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 ? 1 : 0
@@ -183,7 +210,8 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
     return true;
   };
 
-  const applyPreset = (preset: 'cyber' | 'lava') => {
+  const applyPreset = (preset: 'cyber' | 'lava' | 'forest') => {
+    pushHistorySnapshot(grid);
     const g = makeDefaultGrid();
     if (preset === 'lava') {
       setMapTheme('lava');
@@ -192,12 +220,35 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       g[4][7] = 6; g[7][5] = 6;
       g[1][12] = 4; g[9][2] = 4; g[5][13] = 4;
       onNotify('Đã nạp mẫu: Đảo Dung Nham 3D');
+    } else if (preset === 'forest') {
+      setMapTheme('forest');
+      g[2][3] = 1; g[2][4] = 1; g[2][8] = 1; g[2][9] = 1;
+      g[4][2] = 1; g[4][6] = 1; g[4][10] = 1; g[4][11] = 1;
+      g[6][4] = 1; g[6][8] = 1; g[8][3] = 1; g[8][4] = 1;
+      g[5][7] = 0; g[5][8] = 0;
+      g[3][9] = 6; g[7][5] = 6;
+      g[1][12] = 4; g[3][2] = 4; g[6][12] = 4; g[8][2] = 4; g[9][9] = 4;
+      onNotify('Đã nạp mẫu: Rừng Đêm 3D');
     } else {
       setMapTheme('cyber');
       onNotify('Đã nạp mẫu: Mê Cung Cyber 3D');
     }
     setGrid(g);
   };
+
+  let coinCount = 0;
+  let botCount = 0;
+  let spawnOk = false;
+  let exitOk = false;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const v = grid[r]?.[c];
+      if (v === 2) spawnOk = true;
+      else if (v === 3) exitOk = true;
+      else if (v === 4) coinCount++;
+      else if (v === 6) botCount++;
+    }
+  }
 
   const handlePublish = async () => {
     if (!title.trim()) {
@@ -292,10 +343,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
             type="button"
             disabled={Boolean(editingGame && editingGame.type !== key)}
             onClick={() => setMode(key as 'map' | 'code' | 'url')}
-            className={`py-2.5 px-2 rounded-2xl border text-xs font-extrabold flex flex-col items-center gap-1 transition ${
+            className={`py-2.5 px-2 rounded-2xl border text-xs font-extrabold flex flex-col items-center gap-1 transition focus:outline-none ${
               mode === key
                 ? 'bg-violet-500/20 border-violet-400 text-white shadow-[0_0_20px_rgba(124,58,237,0.2)]'
-                : 'bg-slate-900/80 border-slate-800 text-slate-400 disabled:opacity-40'
+                : 'bg-slate-900/80 border-slate-800 text-slate-400 shadow-none disabled:opacity-40'
             }`}
           >
             <Icon className="w-4 h-4" />
@@ -382,13 +433,31 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={clearInterior}
-              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 flex items-center gap-1"
-            >
-              <Trash2 className="w-3 h-3" /> Xóa trống
-            </button>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                disabled={history.length === 0}
+                onClick={handleUndo}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 disabled:opacity-35 text-[11px] font-bold text-cyan-200 flex items-center gap-1"
+              >
+                <Undo2 className="w-3 h-3" /> Hoàn tác
+              </button>
+              <button
+                type="button"
+                disabled={redoStack.length === 0}
+                onClick={handleRedo}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 disabled:opacity-35 text-[11px] font-bold text-violet-200 flex items-center gap-1"
+              >
+                <Redo2 className="w-3 h-3" /> Làm lại
+              </button>
+              <button
+                type="button"
+                onClick={clearInterior}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-300 flex items-center gap-1"
+              >
+                <Trash2 className="w-3 h-3" /> Xóa trống
+              </button>
+            </div>
           </div>
 
           {/* Tile Brush Palette */}
@@ -426,6 +495,13 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
             >
               🌋 Đảo Dung Nham
             </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('forest')}
+              className="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 text-[10px] font-bold text-emerald-200"
+            >
+              🌲 Rừng Đêm 3D
+            </button>
           </div>
 
           {/* Interactive 15x11 Grid (supports Android finger drag-painting via elementFromPoint) */}
@@ -454,6 +530,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
                       key={`${r}-${c}`}
                       data-map-cell={`${r},${c}`}
                       onPointerDown={() => {
+                        pushHistorySnapshot(grid);
                         setPainting(true);
                         paintCell(r, c);
                       }}
@@ -475,6 +552,14 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
                 })
               )}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+            <span className="text-slate-300">
+              🪙 {coinCount} xu • 🤖 {botCount} robot
+            </span>
+            <span className={spawnOk && exitOk ? 'text-emerald-300' : 'text-rose-400'}>
+              {spawnOk && exitOk ? '✅ Map hợp lệ (đủ 🔵 & 🟣)' : '⚠️ Thiếu điểm Xuất phát / Đích'}
+            </span>
           </div>
           <p className="text-[11px] text-slate-400">
             Chạm hoặc giữ-kéo trên lưới để vẽ tường, đặt xu vàng 🪙, robot tuần tra 🤖, điểm xuất phát 🔵 và cổng đích 🟣.

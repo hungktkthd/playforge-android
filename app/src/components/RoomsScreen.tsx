@@ -29,6 +29,8 @@ import { Tetris3DGame } from '../games/Tetris3DGame';
 import { Penalty3DGame } from '../games/Penalty3DGame';
 import { Bowling3DGame } from '../games/Bowling3DGame';
 import { Whack3DGame } from '../games/Whack3DGame';
+import { Basketball3DGame } from '../games/Basketball3DGame';
+import { FruitSlice3DGame } from '../games/FruitSlice3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -61,6 +63,8 @@ const QUICK_MATCH_GAMES = [
   { id: 'bowling3d', label: 'Bowling 3D', title: 'Bowling Neon 3D', icon: '🎳' },
   { id: 'whack3d', label: 'Đập Robot 3D', title: 'Đập Robot Neon 3D', icon: '🤖' },
   { id: 'racing3d', label: 'Đua Xe 3D', title: 'Đua Xe Neon 3D', icon: '🏎️' },
+  { id: 'basketball3d', label: 'Bóng Rổ 3D', title: 'Bóng Rổ Neon 3D', icon: '🏀' },
+  { id: 'fruitslice3d', label: 'Chém Quả 3D', title: 'Chém Hoa Quả 3D', icon: '⚔️' },
 ];
 
 export const RoomsScreen: React.FC<RoomsScreenProps> = ({
@@ -235,6 +239,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'penalty3d',
                 'bowling3d',
                 'whack3d',
+                'basketball3d',
+                'fruitslice3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -329,6 +335,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('whack3d', 'Đập Robot Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'basketball3d' && (
+                      <Basketball3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('basketball3d', 'Bóng Rổ Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'fruitslice3d' && (
+                      <FruitSlice3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('fruitslice3d', 'Chém Hoa Quả 3D', sc)}
                       />
                     )}
                     {customTarget && (
@@ -618,7 +640,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
           maxLength={6}
           value={joinCode}
           onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-          placeholder="Nhập mã phòng (VD: K7M2)"
+          placeholder="Mã phòng (VD: K7M2)"
           className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm font-black tracking-widest uppercase text-cyan-300 placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-normal outline-none focus:border-cyan-500/60"
         />
         <button
@@ -637,7 +659,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
           </div>
           <span className="text-[10px] font-bold text-slate-400">Tự tìm phòng chờ hoặc tạo mới</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {QUICK_MATCH_GAMES.map((g) => (
             <button
               key={g.id}

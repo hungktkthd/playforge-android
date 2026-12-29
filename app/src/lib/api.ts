@@ -103,6 +103,32 @@ export const BUILTIN_GAMES: BuiltinGame[] = [
     category: 'action',
   },
   {
+    id: 'basketball3d',
+    title: 'Bóng Rổ Neon 3D',
+    subtitle: '3D Cyber Hoop • SWISH & ON FIRE x2',
+    description: 'Canh vạch lực vùng xanh ném SWISH +50đ, chuỗi 3 quả bật ON FIRE x2 điểm khi rổ di chuyển!',
+    icon: '🏀',
+    gradient: 'from-orange-500/25 via-amber-600/20 to-rose-900/45',
+    accent: '#FB923C',
+    minPlayers: 1,
+    maxPlayers: 8,
+    tags: ['3D WebGL', 'Thể thao', 'Đua 60s'],
+    category: 'sports',
+  },
+  {
+    id: 'fruitslice3d',
+    title: 'Chém Hoa Quả 3D',
+    subtitle: '3D Cyber Dojo • Vuốt Chém & Siêu Sao',
+    description: 'Vuốt hoặc chạm thẳng chém đôi trái cây 3D đang bay lên, săn Siêu Sao vàng & né bom đỏ!',
+    icon: '⚔️',
+    gradient: 'from-emerald-500/25 via-lime-600/20 to-cyan-900/45',
+    accent: '#4ADE80',
+    minPlayers: 1,
+    maxPlayers: 8,
+    tags: ['3D WebGL', 'Phản xạ', 'Đua 60s'],
+    category: 'action',
+  },
+  {
     id: 'tetris3d',
     title: 'Xếp Gạch 3D',
     subtitle: '3D Neon Blocks • Ghost Piece & Combo',
@@ -383,6 +409,68 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
   cubes.forEach((c, idx) => { c.rotation.x += 0.02; c.rotation.y += 0.025 + idx * 0.002; });
   renderer.render(scene, camera);
 })();
+</script>
+</body>
+</html>`
+  },
+  {
+    id: 'bubble-pop',
+    name: 'Bắn Bong Bóng Neon (Save SDK)',
+    icon: '🎯',
+    accent: '#38BDF8',
+    description: 'Chạm nhanh các bong bóng năng lượng phát sáng trước khi biến mất & lưu kỷ lục Cloud!',
+    code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #070B16; color: #fff; font-family: system-ui,sans-serif; }
+  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; z-index: 5; pointer-events: none; font-size: 14px; }
+  .bubble { position: fixed; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 900; box-shadow: 0 0 24px currentColor; transition: transform .08s; }
+  .bubble:active { transform: scale(.8); }
+</style>
+</head>
+<body>
+<div id="hud"><span>🎯 ĐIỂM: <b id="s">0</b></span><span>KỶ LỤC: <b id="best">0</b></span><span>⏱ <b id="tm">30</b>s</span></div>
+<script>
+let score = 0, best = 0, timeLeft = 30;
+const sEl = document.getElementById('s'), bestEl = document.getElementById('best'), tmEl = document.getElementById('tm');
+window.PlayForge?.loadProgress().then(d => { if (d?.best) { best = d.best; bestEl.textContent = best; } });
+function spawn() {
+  if (timeLeft <= 0) return;
+  const el = document.createElement('div');
+  const size = 50 + Math.random() * 28;
+  const gold = Math.random() < 0.25;
+  el.className = 'bubble';
+  el.style.width = el.style.height = size + 'px';
+  el.style.left = (16 + Math.random() * (innerWidth - size - 32)) + 'px';
+  el.style.top = (64 + Math.random() * (innerHeight - size - 90)) + 'px';
+  el.style.color = gold ? '#FACC15' : '#00F0FF';
+  el.style.background = gold ? 'rgba(250,204,21,.22)' : 'rgba(0,240,255,.2)';
+  el.style.border = '2px solid ' + (gold ? '#FACC15' : '#00F0FF');
+  el.textContent = gold ? '+30' : '+10';
+  el.onpointerdown = () => {
+    score += gold ? 30 : 10;
+    sEl.textContent = score;
+    window.PlayForge?.reportLiveScore(score);
+    if (score > best) { best = score; bestEl.textContent = best; }
+    el.remove();
+  };
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+const sp = setInterval(spawn, 520);
+const cd = setInterval(() => {
+  timeLeft--; tmEl.textContent = timeLeft;
+  if (timeLeft <= 0) {
+    clearInterval(sp); clearInterval(cd);
+    window.PlayForge?.saveProgress({ best }, 'Kỷ lục bóng: ' + best);
+    window.PlayForge?.submitScore(score);
+    alert('Hết giờ! Bạn đạt ' + score + ' điểm!');
+  }
+}, 1000);
 </script>
 </body>
 </html>`

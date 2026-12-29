@@ -7,6 +7,7 @@ import {
   History,
   Info,
   LogOut,
+  Music,
   Palette,
   Play,
   Server,
@@ -44,6 +45,8 @@ interface ProfileScreenProps {
   progress: UserProgressStore;
   connected: boolean;
   health: ServerHealth | null;
+  bgmEnabled: boolean;
+  onToggleBgm: () => void;
   customGames: CustomGame[];
   onStartGoogleOAuth: () => void;
   onQuickGoogleSignIn: (email: string, name?: string) => Promise<void>;
@@ -65,6 +68,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   progress,
   connected,
   health,
+  bgmEnabled,
+  onToggleBgm,
   customGames,
   onStartGoogleOAuth,
   onQuickGoogleSignIn,
@@ -460,7 +465,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="glass-panel rounded-3xl p-4 space-y-4">
         <div className="space-y-2.5">
           <h2 className="text-sm font-black text-white flex items-center gap-2">
-            <Palette className="w-4 h-4 text-cyan-400" /> Giao Diện & Đồ Họa 3D
+            <Palette className="w-4 h-4 text-cyan-400" /> Giao Diện, Âm Thanh & Đồ Họa 3D
           </h2>
           <div className="grid grid-cols-3 gap-2">
             {THEME_OPTIONS.map((t) => {
@@ -525,6 +530,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               );
             })}
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+          <div className="flex items-center gap-2">
+            <Music className={`w-4 h-4 ${bgmEnabled ? 'text-violet-300' : 'text-slate-400'}`} />
+            <div>
+              <div className="text-[11px] font-bold text-white">Nhạc nền Synthwave 3D</div>
+              <div className="text-[10px] text-slate-400">Âm thanh nhẹ nhàng không tốn dung lượng 4G</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleBgm}
+            className={`touch-btn px-3 py-1.5 rounded-xl text-[11px] font-black border shrink-0 ${
+              bgmEnabled
+                ? 'bg-violet-500/25 border-violet-400 text-violet-200'
+                : 'bg-slate-900 border-slate-700 text-slate-300'
+            }`}
+          >
+            {bgmEnabled ? '🎵 Đang bật' : 'Tắt'}
+          </button>
         </div>
       </div>
 

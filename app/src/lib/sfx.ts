@@ -1,6 +1,10 @@
 const MUTE_KEY = 'playforge_sfx_muted';
+const BGM_KEY = 'playforge_bgm_on';
 
 let audioCtx: AudioContext | null = null;
+let bgmTimer: number | null = null;
+let bgmStep = 0;
+
 let mutedState: boolean = (() => {
   try {
     return localStorage.getItem(MUTE_KEY) === '1';
@@ -8,6 +12,42 @@ let mutedState: boolean = (() => {
     return false;
   }
 })();
+
+let bgmEnabled: boolean = (() => {
+  try {
+    return localStorage.getItem(BGM_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+// Gentle ambient synthwave arpeggio notes (Am - F - C - G)
+const BGM_SEQUENCE = [
+  220, 261.63, 329.63, 440,
+  174.61, 220, 261.63, 349.23,
+  130.81, 196, 261.63, 329.63,
+  196, 246.94, 293.66, 392,
+];
+
+function startBgmLoop() {
+  if (bgmTimer !== null || typeof window === 'undefined' || mutedState || !bgmEnabled) return;
+  bgmTimer = window.setInterval(() => {
+    if (mutedState || !bgmEnabled) return;
+    const freq = BGM_SEQUENCE[bgmStep % BGM_SEQUENCE.length];
+    bgmStep++;
+    playTone(freq, 0.42, 'sine', 0.022);
+    if (bgmStep % 4 === 1) {
+      playTone(freq / 2, 0.9, 'triangle', 0.018);
+    }
+  }, 480);
+}
+
+function stopBgmLoop() {
+  if (bgmTimer !== null) {
+    window.clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
 
 function getCtx(): AudioContext | null {
   if (mutedState || typeof window === 'undefined') return null;
@@ -60,6 +100,32 @@ export const sfx = {
   isMuted(): boolean {
     return mutedState;
   },
+  isBgmEnabled(): boolean {
+    return bgmEnabled && !mutedState;
+  },
+  toggleBgm(): boolean {
+    bgmEnabled = !bgmEnabled;
+    if (bgmEnabled && mutedState) {
+      mutedState = false;
+      try {
+        localStorage.setItem(MUTE_KEY, '0');
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      localStorage.setItem(BGM_KEY, bgmEnabled ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    if (bgmEnabled) {
+      playTone(440, 0.14, 'triangle', 0.06, 659.25);
+      startBgmLoop();
+    } else {
+      stopBgmLoop();
+    }
+    return bgmEnabled;
+  },
   toggleMute(): boolean {
     mutedState = !mutedState;
     try {
@@ -67,8 +133,11 @@ export const sfx = {
     } catch {
       // ignore
     }
-    if (!mutedState) {
+    if (mutedState) {
+      stopBgmLoop();
+    } else {
       playTone(580, 0.08, 'triangle', 0.08, 760);
+      if (bgmEnabled) startBgmLoop();
     }
     return mutedState;
   },
