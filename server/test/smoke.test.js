@@ -263,6 +263,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const pipes = await pipesRes.json();
   assert.ok(pipes.entries.length >= 1, 'pipes3d leaderboard should be seeded');
   assert.equal(pipes.entries[0].gameId, 'pipes3d');
+
+  const dartRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=dart3d`);
+  const dart = await dartRes.json();
+  assert.ok(dart.entries.length >= 1, 'dart3d leaderboard should be seeded');
+  assert.equal(dart.entries[0].gameId, 'dart3d');
+
+  const sudokuRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=sudoku3d`);
+  const sudoku = await sudokuRes.json();
+  assert.ok(sudoku.entries.length >= 1, 'sudoku3d leaderboard should be seeded');
+  assert.equal(sudoku.entries[0].gameId, 'sudoku3d');
 });
 
 test('Quiz bank has >= 50 questions and custom games seed >= 8 items', async () => {
@@ -816,6 +826,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(pipesProg.status, 200);
   const pipesData = await pipesProg.json();
   assert.ok(pipesData.user.badges.includes('🔧 Kỹ Sư Mạch Neon 3D'));
+
+  const dartProg = await fetch(`${BASE_URL}/api/progress/dart3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Phi Tiêu 501 Neon 3D',
+      gameIcon: '🎯',
+      score: 380,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(dartProg.status, 200);
+  const dartData = await dartProg.json();
+  assert.ok(dartData.user.badges.includes('🎯 Cao Thủ Phi Tiêu 3D'));
+
+  const sudokuProg = await fetch(`${BASE_URL}/api/progress/sudoku3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Sudoku Mini 6×6 3D',
+      gameIcon: '🔢',
+      score: 280,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(sudokuProg.status, 200);
+  const sudokuData = await sudokuProg.json();
+  assert.ok(sudokuData.user.badges.includes('🔢 Bậc Thầy Sudoku 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

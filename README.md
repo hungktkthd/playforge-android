@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **54 trò chơi khả dụng** (**46 game 3D WebGL** + **8 game tự tạo mẫu**), **50 huy hiệu**, **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **56 trò chơi khả dụng** (**48 game 3D WebGL** + **8 game tự tạo mẫu**), **52 huy hiệu**, **50 câu Đố Vui 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, **kiểm tra lối đi BFS trong Studio**, **lazy-load RoomsScreen & Studio Preview siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 46 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 48 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -53,6 +53,7 @@
 31. **♟️ Cờ Đam Neon 3D** — Bàn cờ 8×8 đấu Bot AI, nhảy ăn quân, phong Vua, Gợi ý & Hoàn tác
 32. **🗼 Tháp Hà Nội Neon 3D** — 3 trụ phát sáng từ 3→6 đĩa, Gợi ý tối ưu & Hoàn tác
 33. **🔧 Xoay Ống Năng Lượng 3D** — Xoay ống 90° nối nguồn điện phát sáng, Gợi ý & Hoàn tác
+34. **🔢 Sudoku Mini 6×6 3D** — Điền số 1–6 sắc nét trên khối 3D, báo trùng, Gợi ý & Hoàn tác
 
 ### ⚽ Thể thao & Độ chính xác
 29. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
@@ -64,6 +65,7 @@
 35. **🏹 Bắn Cung Gió 3D** — Bù gió ngang, ngắm tâm xanh & hồng tâm +100đ thưởng tên
 36. **🏒 Khúc Côn Cầu Neon 3D** — Air Hockey 3D vật lý đàn hồi, AI leo thang theo Set & đua điểm 60s
 37. **🥌 Đẩy Đá Băng 3D** — Curling 3D vật lý va chạm đá, nút Quét Băng & vòng tâm vàng +250đ
+38. **🎯 Phi Tiêu 501 Neon 3D** — Khóa tâm 2 trục phóng tiêu hồng tâm vàng +150đ thưởng tiêu
 
 > Tất cả 40 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng (lazy-loaded siêu nhẹ cho 4G/5G)**, **Bảng xếp hạng (bục Top 3 mở chơi 1 chạm + skeleton mượt)**, **Phím tắt `Esc` đóng game trên Desktop**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
 
@@ -80,7 +82,7 @@
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (50 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (52 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.

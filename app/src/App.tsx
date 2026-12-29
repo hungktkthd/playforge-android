@@ -222,6 +222,12 @@ const Knife3DGame = lazy(() =>
 const Pipes3DGame = lazy(() =>
   import('./games/Pipes3DGame').then((m) => ({ default: m.Pipes3DGame }))
 );
+const Dart3DGame = lazy(() =>
+  import('./games/Dart3DGame').then((m) => ({ default: m.Dart3DGame }))
+);
+const Sudoku3DGame = lazy(() =>
+  import('./games/Sudoku3DGame').then((m) => ({ default: m.Sudoku3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -294,6 +300,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'meteor3d',
   'knife3d',
   'pipes3d',
+  'dart3d',
+  'sudoku3d',
 ]);
 
 export default function App() {
@@ -2118,6 +2126,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('pipes3d', 'Xoay Ống Năng Lượng 3D', sc, '🔧')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'dart3d' && (
+                <Dart3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.dart3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('dart3d', {
+                      gameTitle: 'Phi Tiêu 501 Neon 3D',
+                      gameIcon: '🎯',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('dart3d', 'Phi Tiêu 501 Neon 3D', sc, '🎯')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'sudoku3d' && (
+                <Sudoku3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.sudoku3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('sudoku3d', {
+                      gameTitle: 'Sudoku Mini 6×6 3D',
+                      gameIcon: '🔢',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('sudoku3d', 'Sudoku Mini 6×6 3D', sc, '🔢')}
                 />
               )}
               {activePlay.kind === 'custom' && (
