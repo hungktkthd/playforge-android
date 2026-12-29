@@ -156,6 +156,12 @@ const Brick3DGame = lazy(() =>
 const SlidePuzzle3DGame = lazy(() =>
   import('./games/SlidePuzzle3DGame').then((m) => ({ default: m.SlidePuzzle3DGame }))
 );
+const Doodle3DGame = lazy(() =>
+  import('./games/Doodle3DGame').then((m) => ({ default: m.Doodle3DGame }))
+);
+const Match3DGame = lazy(() =>
+  import('./games/Match3DGame').then((m) => ({ default: m.Match3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -206,6 +212,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'piano3d',
   'brick3d',
   'slide3d',
+  'doodle3d',
+  'match3d',
 ]);
 
 export default function App() {
@@ -1014,7 +1022,88 @@ export default function App() {
         </div>
       )}
 
-      <main className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top'}`}>
+      {/* Desktop Top Navigation Bar (keeps scrolled cards unobstructed on >= 768px) */}
+      {!activePlay && activeRoom?.status !== 'playing' && activeRoom?.status !== 'finished' && (
+        <header className="hidden md:block sticky top-0 z-40 bg-[#0B0F1E]/95 backdrop-blur-xl border-b border-slate-800/90">
+          <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click();
+                setTab('hub');
+                if (typeof window !== 'undefined') window.scrollTo(0, 0);
+              }}
+              className="flex items-center gap-2 shrink-0 text-left"
+            >
+              <span className="text-xl">🎮</span>
+              <span className="text-sm font-black tracking-tight bg-gradient-to-r from-cyan-300 to-violet-400 bg-clip-text text-transparent">
+                PlayForge 3D
+              </span>
+            </button>
+
+            <nav className="flex items-center gap-1" aria-label="Điều hướng chính">
+              {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+                const active = tab === key;
+                const showDot = key === 'rooms' && Boolean(activeRoom);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      sfx.click();
+                      setTab(key);
+                      if (typeof window !== 'undefined') window.scrollTo(0, 0);
+                    }}
+                    className={`relative px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      active
+                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                        : 'text-slate-300 border border-transparent hover:bg-slate-800/70 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{label}</span>
+                    {showDot && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1.5 ${
+                  connected
+                    ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                    : 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    connected ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                  }`}
+                />
+                {connected ? `Online • ${onlineUsers}` : 'Đang đồng bộ...'}
+              </span>
+              <button
+                type="button"
+                aria-label="Âm thanh 3D"
+                onClick={handleToggleSfx}
+                className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400/50"
+              >
+                {sfxMuted ? (
+                  <VolumeX className="w-4 h-4 text-slate-400" />
+                ) : (
+                  <Volume2 className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      <main className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top md:pt-2'}`}>
         {tab === 'hub' && (
           <HubScreen
             profile={profile}
@@ -1084,6 +1173,19 @@ export default function App() {
               customGames={customGames}
               refreshToken={lbRefresh}
               onNotify={notify}
+              onPlayGameById={(gameId) => {
+                const builtin = BUILTIN_GAMES.find((b) => b.id === gameId);
+                if (builtin) {
+                  handleOpenBuiltinSolo(builtin);
+                  return;
+                }
+                const custom = customGames.find((c) => c.id === gameId);
+                if (custom) {
+                  handlePlayCustomGame(custom);
+                  return;
+                }
+                notify('Không tìm thấy game này trong kho hiện tại.');
+              }}
             />
           )}
 
@@ -1570,6 +1672,38 @@ export default function App() {
                   onSubmitScore={(sc) => handleSubmitScore('slide3d', 'Trượt Số Neon 3D', sc, '🧩')}
                 />
               )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'doodle3d' && (
+                <Doodle3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.doodle3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('doodle3d', {
+                      gameTitle: 'Nhảy Đệm Neon 3D',
+                      gameIcon: '🦘',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('doodle3d', 'Nhảy Đệm Neon 3D', sc, '🦘')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'match3d' && (
+                <Match3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.match3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('match3d', {
+                      gameTitle: 'Xếp Kim Cương 3D',
+                      gameIcon: '💎',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('match3d', 'Xếp Kim Cương 3D', sc, '💎')}
+                />
+              )}
               {activePlay.kind === 'custom' && (
                 <CustomGameRunner
                   game={activePlay.game}
@@ -1613,8 +1747,8 @@ export default function App() {
       )}
 
       {!activePlay && activeRoom?.status !== 'playing' && activeRoom?.status !== 'finished' && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 pointer-events-auto safe-bottom bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90 md:bg-transparent md:backdrop-blur-none md:border-t-0">
-          <div className="max-w-xl mx-auto md:mb-2 md:bg-[#0B0F1E]/95 md:backdrop-blur-xl md:border md:rounded-2xl md:border-slate-800/90 md:shadow-2xl grid grid-cols-5 px-1 pt-1.5 pb-1">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-auto safe-bottom bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90">
+          <div className="max-w-xl mx-auto grid grid-cols-5 px-1 pt-1.5 pb-1">
             {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
               const active = tab === key;
               const showDot = key === 'rooms' && Boolean(activeRoom);

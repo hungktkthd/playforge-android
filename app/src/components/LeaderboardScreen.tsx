@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Search, Share2, Trophy, X } from 'lucide-react';
+import { Play, RefreshCw, Search, Share2, Trophy, X } from 'lucide-react';
 import type { CustomGame, LeaderboardEntry } from '../types';
 import { BUILTIN_GAMES, fetchLeaderboard } from '../lib/api';
 
@@ -7,12 +7,14 @@ interface LeaderboardScreenProps {
   customGames: CustomGame[];
   refreshToken: number;
   onNotify?: (msg: string) => void;
+  onPlayGameById?: (gameId: string) => void;
 }
 
 export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   customGames,
   refreshToken,
   onNotify,
+  onPlayGameById,
 }) => {
   const [selectedGame, setSelectedGame] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,14 +57,23 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
   return (
     <div className="px-4 pt-3 pb-32 max-w-4xl mx-auto space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-black text-white flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" /> Bảng Xếp Hạng
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="min-w-0">
+          <h1 className="text-xl font-black text-white flex items-center gap-2 whitespace-nowrap">
+            <Trophy className="w-5 h-5 text-amber-400 shrink-0" /> Bảng Xếp Hạng
           </h1>
           <p className="text-xs text-slate-400">Thành tích cao nhất toàn hệ thống PlayForge</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          {selectedGame !== 'all' && onPlayGameById && (
+            <button
+              type="button"
+              onClick={() => onPlayGameById(selectedGame)}
+              className="touch-btn px-3 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black flex items-center gap-1"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" /> Chơi ngay
+            </button>
+          )}
           {top3[0] && (
             <button
               type="button"
@@ -183,7 +194,20 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 <div className="text-[10px] text-slate-400 truncate">{item.gameName}</div>
               </div>
             </div>
-            <div className="text-sm font-black text-cyan-400 shrink-0">{item.score} đ</div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="text-sm font-black text-cyan-400">{item.score} đ</div>
+              {onPlayGameById && (
+                <button
+                  type="button"
+                  aria-label={`Chơi ${item.gameName}`}
+                  title={`Chơi ${item.gameName}`}
+                  onClick={() => onPlayGameById(item.gameId)}
+                  className="p-2 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/25"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

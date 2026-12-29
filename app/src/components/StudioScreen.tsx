@@ -236,6 +236,58 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
     setGrid(g);
   };
 
+  const generateRandomMaze = () => {
+    pushHistorySnapshot(grid);
+    const g: number[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
+    const visited = new Set<string>();
+    const dirs: [number, number][] = [
+      [0, 2],
+      [2, 0],
+      [0, -2],
+      [-2, 0],
+    ];
+    const carve = (r: number, c: number) => {
+      visited.add(`${r},${c}`);
+      g[r][c] = 0;
+      const shuffled = [...dirs].sort(() => Math.random() - 0.5);
+      for (const [dr, dc] of shuffled) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 1 && nr <= ROWS - 2 && nc >= 1 && nc <= COLS - 2 && !visited.has(`${nr},${nc}`)) {
+          g[r + dr / 2][c + dc / 2] = 0;
+          carve(nr, nc);
+        }
+      }
+    };
+    carve(1, 1);
+    // Open a few extra shortcuts so gameplay flows briskly
+    for (let i = 0; i < 8; i++) {
+      const rr = 1 + Math.floor(Math.random() * (ROWS - 2));
+      const cc = 1 + Math.floor(Math.random() * (COLS - 2));
+      if (g[rr][cc] === 1) g[rr][cc] = 0;
+    }
+    g[1][1] = 2; // Spawn
+    g[ROWS - 2][COLS - 2] = 3; // Exit
+
+    const openCells: [number, number][] = [];
+    for (let r = 1; r < ROWS - 1; r++) {
+      for (let c = 1; c < COLS - 1; c++) {
+        if (g[r][c] === 0 && (r > 2 || c > 2)) openCells.push([r, c]);
+      }
+    }
+    openCells.sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(5, openCells.length); i++) {
+      const [cr, cc] = openCells[i];
+      g[cr][cc] = 4; // Coin
+    }
+    for (let i = 5; i < Math.min(7, openCells.length); i++) {
+      const [br, bc] = openCells[i];
+      g[br][bc] = 6; // Patrol Bot
+    }
+    setGrid(g);
+    onNotify('🎲 Đã tạo mê cung 3D ngẫu nhiên có lời giải!');
+  };
+
   let coinCount = 0;
   let botCount = 0;
   let spawnOk = false;
@@ -501,6 +553,13 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
               className="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 text-[10px] font-bold text-emerald-200"
             >
               🌲 Rừng Đêm 3D
+            </button>
+            <button
+              type="button"
+              onClick={generateRandomMaze}
+              className="px-2.5 py-1 rounded-lg bg-violet-500/20 border border-violet-400/45 text-[10px] font-black text-violet-200"
+            >
+              🎲 Mê cung ngẫu nhiên
             </button>
           </div>
 

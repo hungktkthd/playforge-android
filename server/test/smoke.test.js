@@ -146,6 +146,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const slide = await slideRes.json();
   assert.ok(slide.entries.length >= 1, 'slide3d leaderboard should be seeded');
   assert.equal(slide.entries[0].gameId, 'slide3d');
+
+  const doodleRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=doodle3d`);
+  const doodle = await doodleRes.json();
+  assert.ok(doodle.entries.length >= 1, 'doodle3d leaderboard should be seeded');
+  assert.equal(doodle.entries[0].gameId, 'doodle3d');
+
+  const matchRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=match3d`);
+  const match = await matchRes.json();
+  assert.ok(match.entries.length >= 1, 'match3d leaderboard should be seeded');
+  assert.equal(match.entries[0].gameId, 'match3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -367,6 +377,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(slideProg.status, 200);
   const slideData = await slideProg.json();
   assert.ok(slideData.user.badges.includes('🧩 Cao Thủ Trượt Số 3D'));
+
+  const doodleProg = await fetch(`${BASE_URL}/api/progress/doodle3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Nhảy Đệm Neon 3D',
+      gameIcon: '🦘',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(doodleProg.status, 200);
+  const doodleData = await doodleProg.json();
+  assert.ok(doodleData.user.badges.includes('🦘 Vua Nhảy Cao 3D'));
+
+  const matchProg = await fetch(`${BASE_URL}/api/progress/match3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Xếp Kim Cương 3D',
+      gameIcon: '💎',
+      score: 360,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(matchProg.status, 200);
+  const matchData = await matchProg.json();
+  assert.ok(matchData.user.badges.includes('💎 Bậc Thầy Kim Cương 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

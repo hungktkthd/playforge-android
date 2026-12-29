@@ -89,7 +89,9 @@ export interface BuiltinGame {
     | 'golf3d'
     | 'piano3d'
     | 'brick3d'
-    | 'slide3d';
+    | 'slide3d'
+    | 'doodle3d'
+    | 'match3d';
   title: string;
   subtitle: string;
   description: string;
