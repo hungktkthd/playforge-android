@@ -555,16 +555,24 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </div>
 
         {filteredCustom.length === 0 ? (
-          <div className="glass-panel rounded-2xl p-6 text-center space-y-2">
-            <p className="text-sm text-slate-400">Chưa có game nào khớp tìm kiếm.</p>
-            <button
-              type="button"
-              onClick={onOpenStudio}
-              className="btn-3d px-4 py-2 rounded-xl bg-violet-600 text-xs font-extrabold text-white"
-            >
-              Mở Game Studio tạo ngay
-            </button>
-          </div>
+          customGames.length === 0 && !connected && !showOffline && !query.trim() ? (
+            <div className="glass-panel rounded-2xl p-6 text-center space-y-1.5">
+              <p className="text-xs font-bold text-cyan-300 animate-pulse">
+                ⏳ Đang đồng bộ kho game tự tạo từ máy chủ...
+              </p>
+            </div>
+          ) : (
+            <div className="glass-panel rounded-2xl p-6 text-center space-y-2">
+              <p className="text-sm text-slate-400">Chưa có game nào khớp tìm kiếm.</p>
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                className="btn-3d px-4 py-2 rounded-xl bg-violet-600 text-xs font-extrabold text-white"
+              >
+                Mở Game Studio tạo ngay
+              </button>
+            </div>
+          )
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {filteredCustom.map((game) => {

@@ -112,3 +112,31 @@ export function initAppearance(): void {
     document.documentElement.dataset.theme = getTheme();
   }
 }
+
+export function disposeRendererSafely(
+  renderer: { getContext?: () => WebGLRenderingContext | WebGL2RenderingContext | null; domElement?: HTMLCanvasElement; dispose: () => void } | null | undefined
+): void {
+  if (!renderer) return;
+  try {
+    const gl = renderer.getContext?.();
+    if (gl) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+  } catch {
+    // ignore
+  }
+  const el = renderer.domElement;
+  if (el) {
+    el.style.visibility = 'hidden';
+    el.style.display = 'none';
+    el.remove();
+  }
+  window.setTimeout(() => {
+    try {
+      renderer.dispose();
+    } catch {
+      // ignore
+    }
+  }, 160);
+}

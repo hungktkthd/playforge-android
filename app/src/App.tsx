@@ -144,6 +144,12 @@ const Game2048_3D = lazy(() =>
 const Simon3DGame = lazy(() =>
   import('./games/Simon3DGame').then((m) => ({ default: m.Simon3DGame }))
 );
+const Golf3DGame = lazy(() =>
+  import('./games/Golf3DGame').then((m) => ({ default: m.Golf3DGame }))
+);
+const Piano3DGame = lazy(() =>
+  import('./games/Piano3DGame').then((m) => ({ default: m.Piano3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -190,6 +196,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'target3d',
   'game2048',
   'simon3d',
+  'golf3d',
+  'piano3d',
 ]);
 
 export default function App() {
@@ -1490,6 +1498,38 @@ export default function App() {
                   onSubmitScore={(sc) => handleSubmitScore('simon3d', 'Nhớ Chuỗi Ánh Sáng 3D', sc, '⚡')}
                 />
               )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'golf3d' && (
+                <Golf3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.golf3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('golf3d', {
+                      gameTitle: 'Mini Golf Neon 3D',
+                      gameIcon: '⛳',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('golf3d', 'Mini Golf Neon 3D', sc, '⛳')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'piano3d' && (
+                <Piano3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.piano3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('piano3d', {
+                      gameTitle: 'Đàn Phím Neon 3D',
+                      gameIcon: '🎹',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('piano3d', 'Đàn Phím Neon 3D', sc, '🎹')}
+                />
+              )}
               {activePlay.kind === 'custom' && (
                 <CustomGameRunner
                   game={activePlay.game}
@@ -1523,7 +1563,11 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none px-4 py-2 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-200 shadow-2xl max-w-[90vw] text-center whitespace-nowrap overflow-hidden text-ellipsis">
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 z-[70] pointer-events-none px-4 py-2 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-200 shadow-2xl max-w-[90vw] text-center whitespace-nowrap overflow-hidden text-ellipsis ${
+            activeRoom?.status === 'waiting' ? 'top-3' : 'bottom-24'
+          }`}
+        >
           {toast}
         </div>
       )}

@@ -565,9 +565,9 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
   return (
     <div className="flex flex-col h-full w-full items-center justify-between px-3 py-2 gap-2.5">
       <div className="w-full max-w-[480px] glass-panel rounded-2xl px-3 py-2 flex items-center justify-between text-xs font-bold gap-2">
-        <span className="truncate max-w-[125px] text-white">{title}</span>
-        <span className="text-amber-400">🪙 {coinsLeft}</span>
-        <span className="text-cyan-400 font-black">{score} đ</span>
+        <span className="hidden sm:inline truncate max-w-[140px] text-white">{title}</span>
+        <span className="text-amber-400 whitespace-nowrap">🪙 {coinsLeft}</span>
+        <span className="text-cyan-400 font-black whitespace-nowrap">{score} đ</span>
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"

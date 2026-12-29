@@ -37,6 +37,8 @@ import { Mine3DGame } from '../games/Mine3DGame';
 import { Target3DGame } from '../games/Target3DGame';
 import { Game2048_3D } from '../games/Game2048_3D';
 import { Simon3DGame } from '../games/Simon3DGame';
+import { Golf3DGame } from '../games/Golf3DGame';
+import { Piano3DGame } from '../games/Piano3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -73,6 +75,15 @@ const QUICK_MATCH_GAMES = [
   { id: 'fruitslice3d', label: 'Chém Quả 3D', title: 'Chém Hoa Quả 3D', icon: '⚔️' },
 ];
 
+const REACTION_EMOJIS = ['🔥', '👏', '😂', '😮', '⚡', 'GG!'];
+
+interface FloatingReaction {
+  id: string;
+  senderName: string;
+  avatar: string;
+  emoji: string;
+}
+
 export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   profile,
   socket,
@@ -100,8 +111,27 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [showSwitchGame, setShowSwitchGame] = useState(false);
   const [raceNow, setRaceNow] = useState(Date.now());
+  const [reactions, setReactions] = useState<FloatingReaction[]>([]);
   const chatListRef = useRef<HTMLDivElement | null>(null);
   const lobbyChatListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onReaction = (ev: FloatingReaction) => {
+      if (!ev?.id || !ev?.emoji) return;
+      setReactions((prev) => [...prev.slice(-4), ev]);
+      window.setTimeout(() => {
+        setReactions((prev) => prev.filter((item) => item.id !== ev.id));
+      }, 2400);
+    };
+    socket.on('room:reaction', onReaction);
+    return () => {
+      socket.off('room:reaction', onReaction);
+    };
+  }, [socket]);
+
+  const sendReaction = (emoji: string) => {
+    socket.emit('room:react', { emoji });
+  };
 
   useEffect(() => {
     if (chatListRef.current) {
@@ -176,35 +206,63 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
       const raceLeftSec = raceState ? Math.max(0, Math.ceil((raceState.endsAt - raceNow) / 1000)) : 0;
 
       return (
-        <div className="flex flex-col h-[100dvh] max-w-4xl mx-auto">
+        <div className="flex flex-col h-[100dvh] max-w-4xl mx-auto relative">
+          {reactions.length > 0 && (
+            <div className="pointer-events-none fixed top-28 right-3 z-50 flex flex-col items-end gap-1.5">
+              {reactions.map((r) => (
+                <div
+                  key={r.id}
+                  className="px-3 py-1 rounded-full bg-slate-950/90 border border-cyan-400/50 text-xs font-black text-white shadow-xl flex items-center gap-1.5"
+                >
+                  <span>{r.avatar}</span>
+                  <span className="max-w-[70px] truncate text-cyan-200">{r.senderName}</span>
+                  <span className="text-sm">{r.emoji}</span>
+                </div>
+              ))}
+            </div>
+          )}
           {/* Top Room Game Bar */}
-          <div className="px-3 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xl">{activeRoom.gameIcon}</span>
-              <div className="min-w-0">
-                <div className="text-xs font-black text-white truncate">{activeRoom.gameTitle}</div>
-                <div className="text-[10px] text-cyan-400 font-bold">
-                  Phòng {activeRoom.code} • {activeRoom.players.length} người chơi
+          <div className="px-3 py-2 bg-slate-950/90 border-b border-slate-800 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-xl">{activeRoom.gameIcon}</span>
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-white truncate">{activeRoom.gameTitle}</div>
+                  <div className="text-[10px] text-cyan-400 font-bold">
+                    Phòng {activeRoom.code} • {activeRoom.players.length} người chơi
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {isHost && (
+              <div className="flex items-center gap-1.5">
+                {isHost && (
+                  <button
+                    type="button"
+                    onClick={handleRematch}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-[11px] font-bold text-slate-200 border border-slate-700"
+                  >
+                    Về sảnh
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={handleRematch}
-                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-[11px] font-bold text-slate-200 border border-slate-700"
+                  onClick={onLeaveRoom}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1"
                 >
-                  Về sảnh
+                  <LogOut className="w-3.5 h-3.5" /> Thoát
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={onLeaveRoom}
-                className="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1"
-              >
-                <LogOut className="w-3.5 h-3.5" /> Thoát
-              </button>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {REACTION_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => sendReaction(em)}
+                  className="shrink-0 px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700/80 hover:border-cyan-400/60 text-[11px] font-black text-slate-100 active:scale-90 transition"
+                >
+                  {em}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -253,6 +311,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'target3d',
                 'game2048',
                 'simon3d',
+                'golf3d',
+                'piano3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -413,6 +473,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         onSubmitScore={(sc) => onSubmitScore('simon3d', 'Nhớ Chuỗi Ánh Sáng 3D', sc)}
                       />
                     )}
+                    {activeRoom.gameId === 'golf3d' && (
+                      <Golf3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('golf3d', 'Mini Golf Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'piano3d' && (
+                      <Piano3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('piano3d', 'Đàn Phím Neon 3D', sc)}
+                      />
+                    )}
                     {customTarget && (
                       <CustomGameRunner
                         game={customTarget}
@@ -462,7 +538,21 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
     // WAITING LOBBY VIEW
     return (
-      <div className="px-4 pt-3 pb-32 max-w-2xl mx-auto space-y-4">
+      <div className="px-4 pt-3 pb-32 max-w-2xl mx-auto space-y-4 relative">
+        {reactions.length > 0 && (
+          <div className="pointer-events-none fixed bottom-32 right-3 z-50 flex flex-col items-end gap-1.5">
+            {reactions.map((r) => (
+              <div
+                key={r.id}
+                className="px-3 py-1 rounded-full bg-slate-950/90 border border-cyan-400/50 text-xs font-black text-white shadow-xl flex items-center gap-1.5"
+              >
+                <span>{r.avatar}</span>
+                <span className="max-w-[70px] truncate text-cyan-200">{r.senderName}</span>
+                <span className="text-sm">{r.emoji}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="glass-panel rounded-3xl p-4 border-cyan-500/30 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -477,9 +567,9 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
             <button
               type="button"
               onClick={onLeaveRoom}
-              className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1"
+              className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1"
             >
-              <LogOut className="w-3.5 h-3.5" /> Rời phòng
+              <LogOut className="w-3.5 h-3.5 shrink-0" /> Rời phòng
             </button>
           </div>
 
@@ -626,7 +716,21 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
         {/* Live Room Chat */}
         <div className="glass-panel rounded-2xl p-3.5 space-y-2.5">
-          <div className="text-xs font-bold text-slate-300">Trò chuyện trong phòng</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-bold text-slate-300">Trò chuyện trong phòng</div>
+            <div className="flex items-center gap-1">
+              {REACTION_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => sendReaction(em)}
+                  className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 hover:border-cyan-400/60 text-[11px] font-black text-white active:scale-90 transition"
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+          </div>
           <div ref={chatListRef} className="h-44 overflow-y-auto space-y-1.5 pr-1">
             {activeRoom.messages.map((m) => (
               <div

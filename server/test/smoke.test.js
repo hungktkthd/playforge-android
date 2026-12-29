@@ -126,6 +126,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const simon = await simonRes.json();
   assert.ok(simon.entries.length >= 1, 'simon3d leaderboard should be seeded');
   assert.equal(simon.entries[0].gameId, 'simon3d');
+
+  const golfRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=golf3d`);
+  const golf = await golfRes.json();
+  assert.ok(golf.entries.length >= 1, 'golf3d leaderboard should be seeded');
+  assert.equal(golf.entries[0].gameId, 'golf3d');
+
+  const pianoRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=piano3d`);
+  const piano = await pianoRes.json();
+  assert.ok(piano.entries.length >= 1, 'piano3d leaderboard should be seeded');
+  assert.equal(piano.entries[0].gameId, 'piano3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -287,6 +297,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(g2048Prog.status, 200);
   const g2048Data = await g2048Prog.json();
   assert.ok(g2048Data.user.badges.includes('🔢 Bậc Thầy 2048 3D'));
+
+  const golfProg = await fetch(`${BASE_URL}/api/progress/golf3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Mini Golf Neon 3D',
+      gameIcon: '⛳',
+      score: 360,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(golfProg.status, 200);
+  const golfData = await golfProg.json();
+  assert.ok(golfData.user.badges.includes('⛳ Tay Golf Siêu Hạng 3D'));
+
+  const pianoProg = await fetch(`${BASE_URL}/api/progress/piano3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Đàn Phím Neon 3D',
+      gameIcon: '🎹',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(pianoProg.status, 200);
+  const pianoData = await pianoProg.json();
+  assert.ok(pianoData.user.badges.includes('🎹 Nhạc Công Neon 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {
@@ -352,6 +392,18 @@ test('Socket.io lobby chat, quick match, change game & Caro move work', async ()
     c1.emit('caro:move', { r: 7, c: 7 });
     const afterMove = await moved;
     assert.equal(afterMove.gameState.board[7][7], 'X');
+
+    const reactReceived = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for room:reaction')), 3000);
+      c2.once('room:reaction', (r) => {
+        clearTimeout(timer);
+        resolve(r);
+      });
+    });
+    c1.emit('room:react', { emoji: '🔥' });
+    const reaction = await reactReceived;
+    assert.equal(reaction.emoji, '🔥');
+    assert.equal(reaction.senderName, 'Player1');
 
     c1.emit('room:leave');
     c2.emit('room:leave');

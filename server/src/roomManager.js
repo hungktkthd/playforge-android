@@ -698,6 +698,24 @@ export function attachRoomManager(io) {
       emitRoom(room);
     });
 
+    socket.on('room:react', ({ emoji } = {}) => {
+      const code = socketToRoom.get(socket.id);
+      const room = rooms.get(code);
+      if (!room) return;
+      const cleanEmoji = String(emoji || '').trim().slice(0, 8);
+      if (!cleanEmoji) return;
+      const player = room.players.find((p) => p.id === socket.id);
+      room.lastActivityAt = Date.now();
+      io.to(code).emit('room:reaction', {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        senderId: socket.id,
+        senderName: player?.name || 'Người chơi',
+        avatar: player?.avatar || '🎮',
+        emoji: cleanEmoji,
+        time: Date.now()
+      });
+    });
+
     socket.on('room:start', (cb) => {
       const code = socketToRoom.get(socket.id);
       const room = rooms.get(code);
