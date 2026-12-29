@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Trophy } from 'lucid
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Pong3DGameProps {
   profile: PlayerProfile;
@@ -405,11 +405,7 @@ export const Pong3DGame: React.FC<Pong3DGameProps> = ({
       puckMat.dispose();
       sparkGeo.dispose();
       sparkMat.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Shield, Trophy } fro
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Racing3DGameProps {
   profile: PlayerProfile;
@@ -443,11 +443,7 @@ export const Racing3DGame: React.FC<Racing3DGameProps> = ({
       nitroMat.dispose();
       shieldOrbGeo.dispose();
       shieldOrbMat.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

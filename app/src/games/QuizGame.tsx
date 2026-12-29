@@ -5,7 +5,7 @@ import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface QuizGameProps {
   profile: PlayerProfile;
@@ -152,11 +152,7 @@ const QuizStage3D: React.FC<{ mood: 'idle' | 'correct' | 'wrong' | 'win' }> = ({
       ringMat1.dispose();
       ringGeo2.dispose();
       ringMat2.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

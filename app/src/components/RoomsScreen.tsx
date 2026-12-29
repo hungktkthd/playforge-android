@@ -39,6 +39,8 @@ import { Game2048_3D } from '../games/Game2048_3D';
 import { Simon3DGame } from '../games/Simon3DGame';
 import { Golf3DGame } from '../games/Golf3DGame';
 import { Piano3DGame } from '../games/Piano3DGame';
+import { Brick3DGame } from '../games/Brick3DGame';
+import { SlidePuzzle3DGame } from '../games/SlidePuzzle3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -313,6 +315,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'simon3d',
                 'golf3d',
                 'piano3d',
+                'brick3d',
+                'slide3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -487,6 +491,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('piano3d', 'Đàn Phím Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'brick3d' && (
+                      <Brick3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('brick3d', 'Đập Gạch Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'slide3d' && (
+                      <SlidePuzzle3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('slide3d', 'Trượt Số Neon 3D', sc)}
                       />
                     )}
                     {customTarget && (

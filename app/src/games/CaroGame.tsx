@@ -5,7 +5,7 @@ import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface CaroGameProps {
   profile: PlayerProfile;
@@ -605,11 +605,7 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       oMat.dispose();
       winBeamMat.dispose();
       winBeamGeo?.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
-      }
+      disposeRendererSafely(renderer);
     };
   }, [viewMode, webglFailed]);
 

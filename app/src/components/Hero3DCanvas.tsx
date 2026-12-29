@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 export const Hero3DCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -169,11 +169,7 @@ export const Hero3DCanvas: React.FC = () => {
       grid.geometry.dispose();
       if (Array.isArray(grid.material)) grid.material.forEach((m) => m.dispose());
       else grid.material.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

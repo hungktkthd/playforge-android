@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateC
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Tetris3DGameProps {
   profile: PlayerProfile;
@@ -418,11 +418,7 @@ export const Tetris3DGame: React.FC<Tetris3DGameProps> = ({
       blockGeo.dispose();
       ghostMat.dispose();
       matCache.forEach((m) => m.dispose());
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

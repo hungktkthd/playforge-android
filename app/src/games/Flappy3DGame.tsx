@@ -4,7 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Flappy3DGameProps {
   profile: PlayerProfile;
@@ -471,11 +471,7 @@ export const Flappy3DGame: React.FC<Flappy3DGameProps> = ({
       ringMat.dispose();
       sparkGeo.dispose();
       sparkMat.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

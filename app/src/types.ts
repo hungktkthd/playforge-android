@@ -87,7 +87,9 @@ export interface BuiltinGame {
     | 'game2048'
     | 'simon3d'
     | 'golf3d'
-    | 'piano3d';
+    | 'piano3d'
+    | 'brick3d'
+    | 'slide3d';
   title: string;
   subtitle: string;
   description: string;

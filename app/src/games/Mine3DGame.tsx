@@ -4,7 +4,7 @@ import { Flag, Flame, Pause, Pickaxe, Play, RotateCcw, Trophy } from 'lucide-rea
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Mine3DGameProps {
   profile: PlayerProfile;
@@ -441,11 +441,7 @@ export const Mine3DGame: React.FC<Mine3DGameProps> = ({
       sideMat.dispose();
       baseGeo.dispose();
       baseMat.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

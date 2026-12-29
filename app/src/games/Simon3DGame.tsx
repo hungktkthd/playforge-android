@@ -4,7 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Simon3DGameProps {
   profile: PlayerProfile;
@@ -309,11 +309,7 @@ export const Simon3DGame: React.FC<Simon3DGameProps> = ({
       gemMat.dispose();
       padGeo.dispose();
       padMats.forEach((m) => m.dispose());
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

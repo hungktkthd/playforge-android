@@ -4,7 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Whack3DGameProps {
   profile: PlayerProfile;
@@ -470,11 +470,7 @@ export const Whack3DGame: React.FC<Whack3DGameProps> = ({
       gridHelper.geometry.dispose();
       if (Array.isArray(gridHelper.material)) gridHelper.material.forEach((m) => m.dispose());
       else gridHelper.material.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

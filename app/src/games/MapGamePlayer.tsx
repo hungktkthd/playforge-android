@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 import {
   ArrowDown,
   ArrowLeft,
@@ -476,28 +476,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       portalMat.dispose();
       heroGeo.dispose();
       heroMat.dispose();
-      if (renderer) {
-        const ref = renderer;
-        try {
-          const gl = ref.getContext();
-          if (gl) {
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-          }
-        } catch {
-          // ignore
-        }
-        ref.domElement.style.visibility = 'hidden';
-        ref.domElement.style.display = 'none';
-        ref.domElement.remove();
-        window.setTimeout(() => {
-          try {
-            ref.dispose();
-          } catch {
-            // ignore
-          }
-        }, 160);
-      }
+      disposeRendererSafely(renderer);
     };
   }, [viewMode, webglFailed, mapData]);
 

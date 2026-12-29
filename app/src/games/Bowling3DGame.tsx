@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Flame, Pause, Play, RotateCcw, Trophy } from
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Bowling3DGameProps {
   profile: PlayerProfile;
@@ -659,11 +659,7 @@ export const Bowling3DGame: React.FC<Bowling3DGameProps> = ({
       pinRedMat.dispose();
       sparkGeo.dispose();
       sparkMat.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

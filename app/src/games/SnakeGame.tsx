@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 import {
   ArrowDown,
   ArrowLeft,
@@ -500,11 +500,7 @@ export const SnakeGame: React.FC<SnakeGameProps> = ({
       foodGeo.dispose();
       partGeo.dispose();
       matCache.forEach((m) => m.dispose());
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
-      }
+      disposeRendererSafely(renderer);
     };
   }, [viewMode, webglFailed, isOnline]);
 

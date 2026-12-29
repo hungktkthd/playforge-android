@@ -1,5 +1,6 @@
 import React from 'react';
 import { Cloud, Code2, Gamepad2, Globe, Smartphone, X } from 'lucide-react';
+import { BUILTIN_GAMES } from '../lib/api';
 
 interface QuickGuideModalProps {
   onClose: () => void;
@@ -33,7 +34,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({ onClose }) => 
         <div className="space-y-2.5 text-xs text-slate-200 leading-relaxed overflow-y-auto pr-0.5 flex-1 min-h-0">
           <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 space-y-1">
             <div className="font-black text-cyan-300 flex items-center gap-1.5">
-              <Gamepad2 className="w-4 h-4" /> 20 Game 3D WebGL + Kho Tự Tạo
+              <Gamepad2 className="w-4 h-4" /> {BUILTIN_GAMES.length} Game 3D WebGL + Kho Tự Tạo
             </div>
             <p className="text-slate-300">
               Chơi đơn có <b>Tạm dừng tự lưu</b>, hoặc bấm <b>Đấu Online</b> để mở phòng đua điểm 60 giây trực tiếp cùng bạn bè!
@@ -45,7 +46,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({ onClose }) => 
               <Globe className="w-4 h-4" /> Chơi 4G / 5G / Wi-Fi & Ghép Nhanh
             </div>
             <p className="text-slate-300">
-              Vào tab <b>Phòng Online</b> → bấm <b>Ghép Trận Nhanh</b> hoặc chia sẻ mã 4 ký tự / link mời <code>?joinRoom=CODE</code>.
+              Vào tab <b>Phòng Online</b> → bấm <b>Ghép Trận Nhanh</b>, gửi <b>biểu cảm trực tiếp (Emoji Reactions)</b> hoặc chia sẻ mã 4 ký tự / link mời <code>?joinRoom=CODE</code>.
             </p>
           </div>
 

@@ -4,7 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Target3DGameProps {
   profile: PlayerProfile;
@@ -400,11 +400,7 @@ export const Target3DGame: React.FC<Target3DGameProps> = ({
       sparkGeo.dispose();
       sparkMatGold.dispose();
       sparkMatCyan.dispose();
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.domElement.remove();
-        renderer.dispose();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 

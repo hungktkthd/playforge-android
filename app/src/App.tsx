@@ -150,6 +150,12 @@ const Golf3DGame = lazy(() =>
 const Piano3DGame = lazy(() =>
   import('./games/Piano3DGame').then((m) => ({ default: m.Piano3DGame }))
 );
+const Brick3DGame = lazy(() =>
+  import('./games/Brick3DGame').then((m) => ({ default: m.Brick3DGame }))
+);
+const SlidePuzzle3DGame = lazy(() =>
+  import('./games/SlidePuzzle3DGame').then((m) => ({ default: m.SlidePuzzle3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -198,6 +204,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'simon3d',
   'golf3d',
   'piano3d',
+  'brick3d',
+  'slide3d',
 ]);
 
 export default function App() {
@@ -1528,6 +1536,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('piano3d', 'Đàn Phím Neon 3D', sc, '🎹')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'brick3d' && (
+                <Brick3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.brick3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('brick3d', {
+                      gameTitle: 'Đập Gạch Neon 3D',
+                      gameIcon: '🧱',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('brick3d', 'Đập Gạch Neon 3D', sc, '🧱')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'slide3d' && (
+                <SlidePuzzle3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.slide3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('slide3d', {
+                      gameTitle: 'Trượt Số Neon 3D',
+                      gameIcon: '🧩',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('slide3d', 'Trượt Số Neon 3D', sc, '🧩')}
                 />
               )}
               {activePlay.kind === 'custom' && (

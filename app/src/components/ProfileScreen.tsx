@@ -176,6 +176,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '⚡ Siêu Nhớ Chuỗi 3D', hint: 'Chuỗi ánh sáng ≥ 200 đ', unlocked: badgeSet.has('⚡ Siêu Nhớ Chuỗi 3D') || (gm.simon3d?.bestScore || 0) >= 200 },
     { label: '⛳ Tay Golf Siêu Hạng 3D', hint: 'Mini Golf 3D ≥ 300 đ', unlocked: badgeSet.has('⛳ Tay Golf Siêu Hạng 3D') || (gm.golf3d?.bestScore || 0) >= 300 },
     { label: '🎹 Nhạc Công Neon 3D', hint: 'Đàn Phím 3D ≥ 250 đ', unlocked: badgeSet.has('🎹 Nhạc Công Neon 3D') || (gm.piano3d?.bestScore || 0) >= 250 },
+    { label: '🧱 Phá Gạch Thần Tốc 3D', hint: 'Đập Gạch 3D ≥ 300 đ', unlocked: badgeSet.has('🧱 Phá Gạch Thần Tốc 3D') || (gm.brick3d?.bestScore || 0) >= 300 },
+    { label: '🧩 Cao Thủ Trượt Số 3D', hint: 'Trượt Số 3D ≥ 250 đ', unlocked: badgeSet.has('🧩 Cao Thủ Trượt Số 3D') || (gm.slide3d?.bestScore || 0) >= 250 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;

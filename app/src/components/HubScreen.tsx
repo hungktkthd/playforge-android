@@ -616,7 +616,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                     </div>
 
                     <div>
-                      <h3 className="font-extrabold text-sm text-white truncate">{game.title}</h3>
+                      <h3 className="font-extrabold text-sm text-white line-clamp-2 leading-snug">{game.title}</h3>
                       <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2 min-h-[30px]">
                         {game.description}
                       </p>

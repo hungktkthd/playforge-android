@@ -37,7 +37,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-26', gameId: 'custom-forest-maze', gameName: 'Mê Cung Rừng Đêm 3D', playerName: 'ForestNinja', avatar: '🌲', score: 880, date: '2026-12-29T05:45:00.000Z' },
   { id: 'lb-27', gameId: 'custom-star-catcher', gameName: 'Hứng Sao Neon', playerName: 'StarCatcher', avatar: '⭐', score: 760, date: '2026-12-29T06:00:00.000Z' },
   { id: 'lb-28', gameId: 'golf3d', gameName: 'Mini Golf Neon 3D', playerName: 'EaglePro', avatar: '⛳', score: 960, date: '2026-12-29T06:30:00.000Z' },
-  { id: 'lb-29', gameId: 'piano3d', gameName: 'Đàn Phím Neon 3D', playerName: 'RhythmVN', avatar: '🎹', score: 890, date: '2026-12-29T06:45:00.000Z' }
+  { id: 'lb-29', gameId: 'piano3d', gameName: 'Đàn Phím Neon 3D', playerName: 'RhythmVN', avatar: '🎹', score: 890, date: '2026-12-29T06:45:00.000Z' },
+  { id: 'lb-30', gameId: 'brick3d', gameName: 'Đập Gạch Neon 3D', playerName: 'BreakerVN', avatar: '🧱', score: 980, date: '2026-12-29T07:00:00.000Z' },
+  { id: 'lb-31', gameId: 'slide3d', gameName: 'Trượt Số Neon 3D', playerName: 'PuzzleAce', avatar: '🧩', score: 760, date: '2026-12-29T07:15:00.000Z' }
 ];
 
 function ensureStore() {
@@ -133,6 +135,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.simon3d?.bestScore || 0) >= 200) badges.add('⚡ Siêu Nhớ Chuỗi 3D');
   if ((gamesMap.golf3d?.bestScore || 0) >= 300) badges.add('⛳ Tay Golf Siêu Hạng 3D');
   if ((gamesMap.piano3d?.bestScore || 0) >= 250) badges.add('🎹 Nhạc Công Neon 3D');
+  if ((gamesMap.brick3d?.bestScore || 0) >= 300) badges.add('🧱 Phá Gạch Thần Tốc 3D');
+  if ((gamesMap.slide3d?.bestScore || 0) >= 250) badges.add('🧩 Cao Thủ Trượt Số 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

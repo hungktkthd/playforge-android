@@ -4,7 +4,7 @@ import { Flame, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import type { PlayerProfile } from '../types';
 import { triggerHaptic } from '../lib/config';
 import { sfx } from '../lib/sfx';
-import { get3DPixelRatio } from '../lib/theme';
+import { disposeRendererSafely, get3DPixelRatio } from '../lib/theme';
 
 interface Stack3DGameProps {
   profile: PlayerProfile;
@@ -421,11 +421,7 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
         (r.mesh.material as THREE.Material)?.dispose();
         scene.remove(r.mesh);
       });
-      if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
-      }
+      disposeRendererSafely(renderer);
     };
   }, []);
 
