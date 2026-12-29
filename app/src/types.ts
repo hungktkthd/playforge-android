@@ -99,7 +99,9 @@ export interface BuiltinGame {
     | 'archery3d'
     | 'sort3d'
     | 'defense3d'
-    | 'reversi3d';
+    | 'reversi3d'
+    | 'hockey3d'
+    | 'connect4_3d';
   title: string;
   subtitle: string;
   description: string;

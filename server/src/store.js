@@ -49,7 +49,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-38', gameId: 'archery3d', gameName: 'Bắn Cung Gió 3D', playerName: 'RobinNeon', avatar: '🏹', score: 860, date: '2026-12-29T09:00:00.000Z' },
   { id: 'lb-39', gameId: 'sort3d', gameName: 'Phân Loại Nước Neon 3D', playerName: 'AlchemistVN', avatar: '🧪', score: 920, date: '2026-12-29T09:15:00.000Z' },
   { id: 'lb-40', gameId: 'defense3d', gameName: 'Phòng Không Laser 3D', playerName: 'SkyShield', avatar: '✈️', score: 980, date: '2026-12-29T09:30:00.000Z' },
-  { id: 'lb-41', gameId: 'reversi3d', gameName: 'Cờ Lật Neon 3D', playerName: 'OthelloVN', avatar: '⚫', score: 940, date: '2026-12-29T09:45:00.000Z' }
+  { id: 'lb-41', gameId: 'reversi3d', gameName: 'Cờ Lật Neon 3D', playerName: 'OthelloVN', avatar: '⚫', score: 940, date: '2026-12-29T09:45:00.000Z' },
+  { id: 'lb-42', gameId: 'hockey3d', gameName: 'Khúc Côn Cầu Neon 3D', playerName: 'IceStriker', avatar: '🏒', score: 960, date: '2026-12-29T10:00:00.000Z' },
+  { id: 'lb-43', gameId: 'connect4_3d', gameName: 'Cờ Nối 4 Neon 3D', playerName: 'GridMaster', avatar: '🔴', score: 920, date: '2026-12-29T10:15:00.000Z' }
 ];
 
 function ensureStore() {
@@ -157,6 +159,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.sort3d?.bestScore || 0) >= 250) badges.add('🧪 Bậc Thầy Phân Loại 3D');
   if ((gamesMap.defense3d?.bestScore || 0) >= 300) badges.add('✈️ Lá Chắn Bầu Trời 3D');
   if ((gamesMap.reversi3d?.bestScore || 0) >= 300) badges.add('⚫ Kỳ Thủ Cờ Lật 3D');
+  if ((gamesMap.hockey3d?.bestScore || 0) >= 240) badges.add('🏒 Vua Khúc Côn Cầu 3D');
+  if ((gamesMap.connect4_3d?.bestScore || 0) >= 280) badges.add('🔴 Bậc Thầy Nối 4 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

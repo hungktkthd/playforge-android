@@ -188,6 +188,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '🧪 Bậc Thầy Phân Loại 3D', hint: 'Phân Loại 3D ≥ 250 đ', unlocked: badgeSet.has('🧪 Bậc Thầy Phân Loại 3D') || (gm.sort3d?.bestScore || 0) >= 250 },
     { label: '✈️ Lá Chắn Bầu Trời 3D', hint: 'Phòng Không 3D ≥ 300 đ', unlocked: badgeSet.has('✈️ Lá Chắn Bầu Trời 3D') || (gm.defense3d?.bestScore || 0) >= 300 },
     { label: '⚫ Kỳ Thủ Cờ Lật 3D', hint: 'Cờ Lật 3D ≥ 300 đ', unlocked: badgeSet.has('⚫ Kỳ Thủ Cờ Lật 3D') || (gm.reversi3d?.bestScore || 0) >= 300 },
+    { label: '🏒 Vua Khúc Côn Cầu 3D', hint: 'Khúc Côn Cầu 3D ≥ 240 đ', unlocked: badgeSet.has('🏒 Vua Khúc Côn Cầu 3D') || (gm.hockey3d?.bestScore || 0) >= 240 },
+    { label: '🔴 Bậc Thầy Nối 4 3D', hint: 'Cờ Nối 4 3D ≥ 280 đ', unlocked: badgeSet.has('🔴 Bậc Thầy Nối 4 3D') || (gm.connect4_3d?.bestScore || 0) >= 280 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;
@@ -888,7 +890,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               🌐 Link chơi 4G / 5G / Wi-Fi bất kỳ đâu (HTTPS):
             </div>
             <div className="flex flex-col gap-2">
-              <code className="w-full break-all text-[11px] font-mono text-white bg-slate-950/80 px-2.5 py-2 rounded-lg">
+              <code className="w-full overflow-x-auto whitespace-nowrap no-scrollbar block text-[10px] sm:text-[11px] font-mono text-white bg-slate-950/80 px-2.5 py-2 rounded-lg">
                 {health.publicUrl}
               </code>
               <div className="grid grid-cols-2 gap-2">

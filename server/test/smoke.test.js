@@ -203,6 +203,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const reversi = await reversiRes.json();
   assert.ok(reversi.entries.length >= 1, 'reversi3d leaderboard should be seeded');
   assert.equal(reversi.entries[0].gameId, 'reversi3d');
+
+  const hockeyRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=hockey3d`);
+  const hockey = await hockeyRes.json();
+  assert.ok(hockey.entries.length >= 1, 'hockey3d leaderboard should be seeded');
+  assert.equal(hockey.entries[0].gameId, 'hockey3d');
+
+  const connect4Res = await fetch(`${BASE_URL}/api/leaderboard?gameId=connect4_3d`);
+  const connect4 = await connect4Res.json();
+  assert.ok(connect4.entries.length >= 1, 'connect4_3d leaderboard should be seeded');
+  assert.equal(connect4.entries[0].gameId, 'connect4_3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -574,6 +584,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(reversiProg.status, 200);
   const reversiData = await reversiProg.json();
   assert.ok(reversiData.user.badges.includes('⚫ Kỳ Thủ Cờ Lật 3D'));
+
+  const hockeyProg = await fetch(`${BASE_URL}/api/progress/hockey3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Khúc Côn Cầu Neon 3D',
+      gameIcon: '🏒',
+      score: 260,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(hockeyProg.status, 200);
+  const hockeyData = await hockeyProg.json();
+  assert.ok(hockeyData.user.badges.includes('🏒 Vua Khúc Côn Cầu 3D'));
+
+  const connect4Prog = await fetch(`${BASE_URL}/api/progress/connect4_3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Cờ Nối 4 Neon 3D',
+      gameIcon: '🔴',
+      score: 300,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(connect4Prog.status, 200);
+  const connect4Data = await connect4Prog.json();
+  assert.ok(connect4Data.user.badges.includes('🔴 Bậc Thầy Nối 4 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

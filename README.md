@@ -1,6 +1,6 @@
 # 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **34 game 3D WebGL** (**40 trò chơi** gồm **6 game tự tạo mẫu**), **Đăng nhập Google + Lưu tiến trình Cloud**, tối ưu **cache immutable 4G/5G**, và kết nối **4G / 5G / Wi-Fi** tự động!
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **36 game 3D WebGL** (**42 trò chơi** gồm **6 game tự tạo mẫu**), **Đăng nhập Google + Lưu tiến trình Cloud**, **lazy-load RoomsScreen siêu nhẹ cho 4G/5G**, tối ưu **cache immutable**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ 34 Game 3D WebGL Tích Hợp Sẵn
+## ✨ 36 Game 3D WebGL Tích Hợp Sẵn
 
 ### ⚡ Hành động, Phản xạ & Âm nhạc
 1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
@@ -43,17 +43,19 @@
 25. **🌀 Mê Cung Bi Lăn 3D** — Nghiêng bàn cờ 3D lăn bi qua mê cung ngẫu nhiên né bẫy đỏ
 26. **🧪 Phân Loại Nước Neon 3D** — Rót lớp chất lỏng neon cùng màu trong ống nghiệm 3D
 27. **⚫ Cờ Lật Neon 3D** — Othello/Reversi 8×8 đấu Bot AI chiến thuật, Hoàn tác & Gợi ý
+28. **🔴 Cờ Nối 4 Neon 3D** — Vertical 7×6 phát sáng, thả quân trọng lực, Bot AI, Hoàn tác & Gợi ý
 
 ### ⚽ Thể thao & Độ chính xác
-28. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
-29. **🎳 Bowling Neon 3D** — 10 pin vật lý 3D, Strike/Spare & thanh lực ném
-30. **🏀 Bóng Rổ Neon 3D** — SWISH, rổ di chuyển & ON FIRE x2 điểm
-31. **🎯 Bắn Bia Phản Xạ 3D** — Tâm vàng, combo & thống kê độ chính xác %
-32. **⛳ Mini Golf Neon 3D** — 9 hố neon, chướng ngại di chuyển, thanh lực & Hole-in-One
-33. **🎱 Bi-a Neon 3D** — 6 lỗ vật lý đàn hồi, phá tam giác 6 bi & dọn bàn +250đ
-34. **🏹 Bắn Cung Gió 3D** — Bù gió ngang, ngắm tâm xanh & hồng tâm +100đ thưởng tên
+29. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
+30. **🎳 Bowling Neon 3D** — 10 pin vật lý 3D, Strike/Spare & thanh lực ném
+31. **🏀 Bóng Rổ Neon 3D** — SWISH, rổ di chuyển & ON FIRE x2 điểm
+32. **🎯 Bắn Bia Phản Xạ 3D** — Tâm vàng, combo & thống kê độ chính xác %
+33. **⛳ Mini Golf Neon 3D** — 9 hố neon, chướng ngại di chuyển, thanh lực & Hole-in-One
+34. **🎱 Bi-a Neon 3D** — 6 lỗ vật lý đàn hồi, phá tam giác 6 bi & dọn bàn +250đ
+35. **🏹 Bắn Cung Gió 3D** — Bù gió ngang, ngắm tâm xanh & hồng tâm +100đ thưởng tên
+36. **🏒 Khúc Côn Cầu Neon 3D** — Air Hockey 3D vật lý đàn hồi, AI leo thang theo Set & đua điểm 60s
 
-> Tất cả 34 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng**, **Bảng xếp hạng (mở chơi ngay 1 chạm + skeleton mượt)**, **Phím tắt `Esc` đóng game trên Desktop**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
+> Tất cả 36 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng (lazy-loaded siêu nhẹ cho 4G/5G)**, **Bảng xếp hạng (mở chơi ngay 1 chạm + skeleton mượt)**, **Phím tắt `Esc` đóng game trên Desktop**, **Tiêu Điểm Hôm Nay**, **Sắp xếp nhanh**, **Thanh điều hướng đỉnh trên Desktop / đáy trên Mobile**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
 
 ---
 
@@ -68,7 +70,7 @@
   - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, **🔥 Biểu cảm trực tiếp (Emoji Reactions)** bay ngay trong sảnh & trận đấu Online, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
 - **Tài khoản & Tiến trình**:
   - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
-  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (38 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (40 huy hiệu)**, **💾 Xuất / Nhập sao lưu JSON ngoại tuyến**, **📲 Tải APK 1 chạm**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
 - **Âm thanh & Giao diện**:
   - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
   - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.

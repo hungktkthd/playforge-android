@@ -448,7 +448,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         )}
       </div>
 
-      {/* 14 Built-in 3D Games */}
+      {/* Built-in 3D Games */}
       <section className="space-y-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -510,10 +510,25 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </div>
 
         {filteredBuiltin.length === 0 ? (
-          <div className="glass-panel rounded-2xl p-6 text-center text-xs text-slate-400">
-            {query.trim()
-              ? `Không tìm thấy game 3D nào khớp "${query.trim()}".`
-              : 'Chưa có game yêu thích nào. Nhấn biểu tượng ⭐ trên thẻ game để lưu vào danh sách!'}
+          <div className="glass-panel rounded-2xl p-6 text-center text-xs text-slate-400 space-y-3">
+            <p>
+              {query.trim()
+                ? `Không tìm thấy game 3D nào khớp "${query.trim()}".`
+                : 'Chưa có game yêu thích nào. Nhấn biểu tượng ⭐ trên thẻ game để lưu vào danh sách!'}
+            </p>
+            {(query.trim() || builtinCat !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setBuiltinCat('all');
+                  setSortBy('default');
+                }}
+                className="touch-btn px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-black"
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">

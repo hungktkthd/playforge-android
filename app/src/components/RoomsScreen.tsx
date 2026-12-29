@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
   Crown,
   DoorOpen,
+  Loader2,
   LogOut,
   MessageSquare,
   Play,
@@ -17,41 +18,44 @@ import {
 import type { Socket } from 'socket.io-client';
 import type { ChatMessage, CustomGame, PlayerProfile, RoomFull, RoomSummary } from '../types';
 import { BUILTIN_GAMES } from '../lib/api';
-import { CaroGame } from '../games/CaroGame';
-import { QuizGame } from '../games/QuizGame';
-import { SnakeGame } from '../games/SnakeGame';
-import { Racing3DGame } from '../games/Racing3DGame';
-import { Stack3DGame } from '../games/Stack3DGame';
-import { SpaceShooter3DGame } from '../games/SpaceShooter3DGame';
-import { Pong3DGame } from '../games/Pong3DGame';
-import { Memory3DGame } from '../games/Memory3DGame';
-import { Tetris3DGame } from '../games/Tetris3DGame';
-import { Penalty3DGame } from '../games/Penalty3DGame';
-import { Bowling3DGame } from '../games/Bowling3DGame';
-import { Whack3DGame } from '../games/Whack3DGame';
-import { Basketball3DGame } from '../games/Basketball3DGame';
-import { FruitSlice3DGame } from '../games/FruitSlice3DGame';
-import { Flappy3DGame } from '../games/Flappy3DGame';
-import { Crossy3DGame } from '../games/Crossy3DGame';
-import { Mine3DGame } from '../games/Mine3DGame';
-import { Target3DGame } from '../games/Target3DGame';
-import { Game2048_3D } from '../games/Game2048_3D';
-import { Simon3DGame } from '../games/Simon3DGame';
-import { Golf3DGame } from '../games/Golf3DGame';
-import { Piano3DGame } from '../games/Piano3DGame';
-import { Brick3DGame } from '../games/Brick3DGame';
-import { SlidePuzzle3DGame } from '../games/SlidePuzzle3DGame';
-import { Doodle3DGame } from '../games/Doodle3DGame';
-import { Match3DGame } from '../games/Match3DGame';
-import { Tank3DGame } from '../games/Tank3DGame';
-import { MazeBall3DGame } from '../games/MazeBall3DGame';
-import { Pool3DGame } from '../games/Pool3DGame';
-import { Runner3DGame } from '../games/Runner3DGame';
-import { Archery3DGame } from '../games/Archery3DGame';
-import { SortTube3DGame } from '../games/SortTube3DGame';
-import { Defense3DGame } from '../games/Defense3DGame';
-import { Reversi3DGame } from '../games/Reversi3DGame';
-import { CustomGameRunner } from '../games/CustomGameRunner';
+
+const CaroGame = lazy(() => import('../games/CaroGame').then((m) => ({ default: m.CaroGame })));
+const QuizGame = lazy(() => import('../games/QuizGame').then((m) => ({ default: m.QuizGame })));
+const SnakeGame = lazy(() => import('../games/SnakeGame').then((m) => ({ default: m.SnakeGame })));
+const Racing3DGame = lazy(() => import('../games/Racing3DGame').then((m) => ({ default: m.Racing3DGame })));
+const Stack3DGame = lazy(() => import('../games/Stack3DGame').then((m) => ({ default: m.Stack3DGame })));
+const SpaceShooter3DGame = lazy(() => import('../games/SpaceShooter3DGame').then((m) => ({ default: m.SpaceShooter3DGame })));
+const Pong3DGame = lazy(() => import('../games/Pong3DGame').then((m) => ({ default: m.Pong3DGame })));
+const Memory3DGame = lazy(() => import('../games/Memory3DGame').then((m) => ({ default: m.Memory3DGame })));
+const Tetris3DGame = lazy(() => import('../games/Tetris3DGame').then((m) => ({ default: m.Tetris3DGame })));
+const Penalty3DGame = lazy(() => import('../games/Penalty3DGame').then((m) => ({ default: m.Penalty3DGame })));
+const Bowling3DGame = lazy(() => import('../games/Bowling3DGame').then((m) => ({ default: m.Bowling3DGame })));
+const Whack3DGame = lazy(() => import('../games/Whack3DGame').then((m) => ({ default: m.Whack3DGame })));
+const Basketball3DGame = lazy(() => import('../games/Basketball3DGame').then((m) => ({ default: m.Basketball3DGame })));
+const FruitSlice3DGame = lazy(() => import('../games/FruitSlice3DGame').then((m) => ({ default: m.FruitSlice3DGame })));
+const Flappy3DGame = lazy(() => import('../games/Flappy3DGame').then((m) => ({ default: m.Flappy3DGame })));
+const Crossy3DGame = lazy(() => import('../games/Crossy3DGame').then((m) => ({ default: m.Crossy3DGame })));
+const Mine3DGame = lazy(() => import('../games/Mine3DGame').then((m) => ({ default: m.Mine3DGame })));
+const Target3DGame = lazy(() => import('../games/Target3DGame').then((m) => ({ default: m.Target3DGame })));
+const Game2048_3D = lazy(() => import('../games/Game2048_3D').then((m) => ({ default: m.Game2048_3D })));
+const Simon3DGame = lazy(() => import('../games/Simon3DGame').then((m) => ({ default: m.Simon3DGame })));
+const Golf3DGame = lazy(() => import('../games/Golf3DGame').then((m) => ({ default: m.Golf3DGame })));
+const Piano3DGame = lazy(() => import('../games/Piano3DGame').then((m) => ({ default: m.Piano3DGame })));
+const Brick3DGame = lazy(() => import('../games/Brick3DGame').then((m) => ({ default: m.Brick3DGame })));
+const SlidePuzzle3DGame = lazy(() => import('../games/SlidePuzzle3DGame').then((m) => ({ default: m.SlidePuzzle3DGame })));
+const Doodle3DGame = lazy(() => import('../games/Doodle3DGame').then((m) => ({ default: m.Doodle3DGame })));
+const Match3DGame = lazy(() => import('../games/Match3DGame').then((m) => ({ default: m.Match3DGame })));
+const Tank3DGame = lazy(() => import('../games/Tank3DGame').then((m) => ({ default: m.Tank3DGame })));
+const MazeBall3DGame = lazy(() => import('../games/MazeBall3DGame').then((m) => ({ default: m.MazeBall3DGame })));
+const Pool3DGame = lazy(() => import('../games/Pool3DGame').then((m) => ({ default: m.Pool3DGame })));
+const Runner3DGame = lazy(() => import('../games/Runner3DGame').then((m) => ({ default: m.Runner3DGame })));
+const Archery3DGame = lazy(() => import('../games/Archery3DGame').then((m) => ({ default: m.Archery3DGame })));
+const SortTube3DGame = lazy(() => import('../games/SortTube3DGame').then((m) => ({ default: m.SortTube3DGame })));
+const Defense3DGame = lazy(() => import('../games/Defense3DGame').then((m) => ({ default: m.Defense3DGame })));
+const Reversi3DGame = lazy(() => import('../games/Reversi3DGame').then((m) => ({ default: m.Reversi3DGame })));
+const Hockey3DGame = lazy(() => import('../games/Hockey3DGame').then((m) => ({ default: m.Hockey3DGame })));
+const Connect4_3DGame = lazy(() => import('../games/Connect4_3DGame').then((m) => ({ default: m.Connect4_3DGame })));
+const CustomGameRunner = lazy(() => import('../games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner })));
 
 interface RoomsScreenProps {
   profile: PlayerProfile;
@@ -280,6 +284,14 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
 
           {/* Live Game Surface */}
           <div className="flex-1 overflow-y-auto relative">
+            <Suspense
+              fallback={
+                <div className="flex flex-col items-center justify-center h-64 gap-3 text-cyan-300">
+                  <Loader2 className="w-7 h-7 animate-spin" />
+                  <span className="text-xs font-bold">Đang tải đấu trường 3D...</span>
+                </div>
+              }
+            >
             {activeRoom.gameId === 'caro' && (
               <CaroGame
                 profile={profile}
@@ -337,6 +349,8 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 'sort3d',
                 'defense3d',
                 'reversi3d',
+                'hockey3d',
+                'connect4_3d',
               ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
@@ -609,6 +623,22 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         onSubmitScore={(sc) => onSubmitScore('reversi3d', 'Cờ Lật Neon 3D', sc)}
                       />
                     )}
+                    {activeRoom.gameId === 'hockey3d' && (
+                      <Hockey3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('hockey3d', 'Khúc Côn Cầu Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'connect4_3d' && (
+                      <Connect4_3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('connect4_3d', 'Cờ Nối 4 Neon 3D', sc)}
+                      />
+                    )}
                     {customTarget && (
                       <CustomGameRunner
                         game={customTarget}
@@ -651,6 +681,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                 </div>
               );
             })()}
+            </Suspense>
           </div>
         </div>
       );

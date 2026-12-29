@@ -186,6 +186,12 @@ const Defense3DGame = lazy(() =>
 const Reversi3DGame = lazy(() =>
   import('./games/Reversi3DGame').then((m) => ({ default: m.Reversi3DGame }))
 );
+const Hockey3DGame = lazy(() =>
+  import('./games/Hockey3DGame').then((m) => ({ default: m.Hockey3DGame }))
+);
+const Connect4_3DGame = lazy(() =>
+  import('./games/Connect4_3DGame').then((m) => ({ default: m.Connect4_3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -246,6 +252,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'sort3d',
   'defense3d',
   'reversi3d',
+  'hockey3d',
+  'connect4_3d',
 ]);
 
 export default function App() {
@@ -1878,6 +1886,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('reversi3d', 'Cờ Lật Neon 3D', sc, '⚫')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'hockey3d' && (
+                <Hockey3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.hockey3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('hockey3d', {
+                      gameTitle: 'Khúc Côn Cầu Neon 3D',
+                      gameIcon: '🏒',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('hockey3d', 'Khúc Côn Cầu Neon 3D', sc, '🏒')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'connect4_3d' && (
+                <Connect4_3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.connect4_3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('connect4_3d', {
+                      gameTitle: 'Cờ Nối 4 Neon 3D',
+                      gameIcon: '🔴',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('connect4_3d', 'Cờ Nối 4 Neon 3D', sc, '🔴')}
                 />
               )}
               {activePlay.kind === 'custom' && (
