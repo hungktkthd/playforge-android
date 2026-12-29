@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Cloud,
+  Download,
   Edit3,
   History,
   Info,
@@ -16,6 +17,7 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -57,6 +59,7 @@ interface ProfileScreenProps {
   onServerUrlChanged: (url: string) => void;
   onResumeSavedGame: (entry: GameProgressEntry) => void;
   onClearCheckpoint: (gameId: string) => void;
+  onImportBackup?: (data: { profile?: Partial<PlayerProfile>; progress?: UserProgressStore }) => void;
   onPlayGame: (game: CustomGame) => void;
   onEditGame: (game: CustomGame) => void;
   onDeleteGame: (id: string) => void;
@@ -80,6 +83,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onServerUrlChanged,
   onResumeSavedGame,
   onClearCheckpoint,
+  onImportBackup,
   onPlayGame,
   onEditGame,
   onDeleteGame,
@@ -92,6 +96,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [pingMs, setPingMs] = useState<number | null>(null);
   const [activeTheme, setActiveTheme] = useState<AppTheme>(() => getTheme());
   const [activeGfx, setActiveGfx] = useState<GraphicsQuality>(() => getGraphicsQuality());
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -164,6 +169,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     { label: '🐸 Bậc Thầy Vượt Đường 3D', hint: 'Vượt đường 3D ≥ 200 đ', unlocked: badgeSet.has('🐸 Bậc Thầy Vượt Đường 3D') || (gm.crossy3d?.bestScore || 0) >= 200 },
     { label: '💣 Chuyên Gia Gỡ Mìn 3D', hint: 'Dò mìn 3D ≥ 200 đ', unlocked: badgeSet.has('💣 Chuyên Gia Gỡ Mìn 3D') || (gm.mine3d?.bestScore || 0) >= 200 },
     { label: '🎯 Xạ Thủ Siêu Hạng 3D', hint: 'Bắn bia 3D ≥ 300 đ', unlocked: badgeSet.has('🎯 Xạ Thủ Siêu Hạng 3D') || (gm.target3d?.bestScore || 0) >= 300 },
+    { label: '🔢 Bậc Thầy 2048 3D', hint: '2048 3D ≥ 500 đ', unlocked: badgeSet.has('🔢 Bậc Thầy 2048 3D') || (gm.game2048?.bestScore || 0) >= 500 },
+    { label: '⚡ Siêu Nhớ Chuỗi 3D', hint: 'Chuỗi ánh sáng ≥ 200 đ', unlocked: badgeSet.has('⚡ Siêu Nhớ Chuỗi 3D') || (gm.simon3d?.bestScore || 0) >= 200 },
     { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
   ];
   const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;
@@ -457,6 +464,68 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <span className="text-[10px] font-bold text-slate-400">
             {isSignedIn ? '☁️ Đã đồng bộ Cloud' : '📱 Lưu trên máy'}
           </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                const payload = {
+                  version: 1,
+                  exportedAt: new Date().toISOString(),
+                  profile,
+                  progress,
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const day = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `playforge-backup-${day}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                onNotify('💾 Đã xuất file sao lưu JSON thành công!');
+              } catch {
+                onNotify('Không thể xuất file sao lưu.');
+              }
+            }}
+            className="touch-btn py-2 rounded-xl bg-slate-900 border border-cyan-500/35 text-cyan-200 text-[11px] font-bold flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Xuất sao lưu
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="touch-btn py-2 rounded-xl bg-slate-900 border border-violet-500/35 text-violet-200 text-[11px] font-bold flex items-center justify-center gap-1.5"
+          >
+            <Upload className="w-3.5 h-3.5" /> Nhập sao lưu
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => {
+                try {
+                  const parsed = JSON.parse(String(reader.result || '{}'));
+                  if (!parsed?.progress?.games || typeof parsed.progress.games !== 'object') {
+                    onNotify('File sao lưu không hợp lệ.');
+                    return;
+                  }
+                  onImportBackup?.({ profile: parsed.profile, progress: parsed.progress });
+                } catch {
+                  onNotify('Không đọc được file sao lưu JSON.');
+                }
+              };
+              reader.readAsText(file);
+              e.target.value = '';
+            }}
+          />
         </div>
 
         {savedGames.length === 0 ? (

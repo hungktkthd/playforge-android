@@ -134,6 +134,9 @@ export const sfx = {
   click() {
     playTone(520, 0.055, 'triangle', 0.06, 680);
   },
+  tone(freq: number, duration = 0.22) {
+    playTone(freq, duration, 'triangle', 0.09, freq * 1.01);
+  },
   move() {
     playTone(320, 0.06, 'sine', 0.06, 440);
   },

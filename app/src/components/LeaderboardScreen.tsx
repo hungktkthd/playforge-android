@@ -86,10 +86,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
             key={opt.id}
             type="button"
             onClick={() => setSelectedGame(opt.id)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition focus:outline-none ${
               selectedGame === opt.id
                 ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-                : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:border-slate-700'
             }`}
           >
             {opt.label}

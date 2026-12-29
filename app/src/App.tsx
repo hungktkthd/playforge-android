@@ -138,6 +138,12 @@ const Mine3DGame = lazy(() =>
 const Target3DGame = lazy(() =>
   import('./games/Target3DGame').then((m) => ({ default: m.Target3DGame }))
 );
+const Game2048_3D = lazy(() =>
+  import('./games/Game2048_3D').then((m) => ({ default: m.Game2048_3D }))
+);
+const Simon3DGame = lazy(() =>
+  import('./games/Simon3DGame').then((m) => ({ default: m.Simon3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -182,6 +188,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'crossy3d',
   'mine3d',
   'target3d',
+  'game2048',
+  'simon3d',
 ]);
 
 export default function App() {
@@ -624,6 +632,58 @@ export default function App() {
     [notify]
   );
 
+  const handleImportBackup = useCallback(
+    async (data: { profile?: Partial<PlayerProfile>; progress?: UserProgressStore }) => {
+      if (data.progress?.games) {
+        const current = loadLocalProgress();
+        const mergedGames = { ...current.games };
+        for (const [gid, entry] of Object.entries(data.progress.games)) {
+          const prev = mergedGames[gid];
+          if (!prev) {
+            mergedGames[gid] = entry;
+          } else {
+            mergedGames[gid] = {
+              ...prev,
+              ...entry,
+              bestScore: Math.max(prev.bestScore || 0, entry.bestScore || 0),
+              playCount: Math.max(prev.playCount || 0, entry.playCount || 0),
+              wins: Math.max(prev.wins || 0, entry.wins || 0),
+              completed: Boolean(prev.completed || entry.completed),
+            };
+          }
+        }
+        const mergedHistory = [...(data.progress.history || []), ...(current.history || [])].slice(0, 40);
+        const nextStore: UserProgressStore = { games: mergedGames, history: mergedHistory };
+        setProgress(nextStore);
+        saveLocalProgress(nextStore);
+        if (getAuthToken()) {
+          mergeLocalProgressToCloud(nextStore)
+            .then((res) => {
+              setProfile(res.user);
+              saveProfile(res.user);
+              setProgress(res.progress);
+              saveLocalProgress(res.progress);
+            })
+            .catch(() => {});
+        }
+      }
+      if (data.profile) {
+        setProfile((prev) => {
+          const nextXp = Math.max(prev.xp || 0, data.profile?.xp || 0);
+          const updated: PlayerProfile = {
+            ...prev,
+            xp: nextXp,
+            level: Math.floor(nextXp / 250) + 1,
+          };
+          saveProfile(updated);
+          return updated;
+        });
+      }
+      notify('📂 Đã khôi phục dữ liệu từ file sao lưu!');
+    },
+    [notify]
+  );
+
   const handleStartGoogleOAuth = async () => {
     const serverBase = getServerUrl();
     const returnUrl = Capacitor.isNativePlatform()
@@ -1029,6 +1089,7 @@ export default function App() {
               onServerUrlChanged={handleServerUrlChanged}
               onResumeSavedGame={handleResumeSavedGame}
               onClearCheckpoint={handleClearCheckpoint}
+              onImportBackup={handleImportBackup}
               onPlayGame={handlePlayCustomGame}
               onEditGame={(g) => {
                 setEditingGame(g);
@@ -1395,6 +1456,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('target3d', 'Bắn Bia Phản Xạ 3D', sc, '🎯')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'game2048' && (
+                <Game2048_3D
+                  profile={profile}
+                  savedCheckpoint={progress.games?.game2048?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('game2048', {
+                      gameTitle: '2048 Neon 3D',
+                      gameIcon: '🔢',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('game2048', '2048 Neon 3D', sc, '🔢')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'simon3d' && (
+                <Simon3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.simon3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('simon3d', {
+                      gameTitle: 'Nhớ Chuỗi Ánh Sáng 3D',
+                      gameIcon: '⚡',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('simon3d', 'Nhớ Chuỗi Ánh Sáng 3D', sc, '⚡')}
                 />
               )}
               {activePlay.kind === 'custom' && (

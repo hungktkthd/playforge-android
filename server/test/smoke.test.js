@@ -115,6 +115,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const target = await targetRes.json();
   assert.ok(target.entries.length >= 1, 'target3d leaderboard should be seeded');
   assert.equal(target.entries[0].gameId, 'target3d');
+
+  const g2048Res = await fetch(`${BASE_URL}/api/leaderboard?gameId=game2048`);
+  const g2048 = await g2048Res.json();
+  assert.ok(g2048.entries.length >= 1, 'game2048 leaderboard should be seeded');
+  assert.equal(g2048.entries[0].gameId, 'game2048');
+
+  const simonRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=simon3d`);
+  const simon = await simonRes.json();
+  assert.ok(simon.entries.length >= 1, 'simon3d leaderboard should be seeded');
+  assert.equal(simon.entries[0].gameId, 'simon3d');
 });
 
 test('Custom games CRUD lifecycle works', async () => {
@@ -251,6 +261,21 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(targetProg.status, 200);
   const targetData = await targetProg.json();
   assert.ok(targetData.user.badges.includes('🎯 Xạ Thủ Siêu Hạng 3D'));
+
+  const g2048Prog = await fetch(`${BASE_URL}/api/progress/game2048`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: '2048 Neon 3D',
+      gameIcon: '🔢',
+      score: 540,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(g2048Prog.status, 200);
+  const g2048Data = await g2048Prog.json();
+  assert.ok(g2048Data.user.badges.includes('🔢 Bậc Thầy 2048 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

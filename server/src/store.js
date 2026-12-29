@@ -31,7 +31,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-20', gameId: 'flappy3d', gameName: 'Bay Vượt Cổng 3D', playerName: 'CyberWing', avatar: '🦅', score: 680, date: '2026-12-29T03:00:00.000Z' },
   { id: 'lb-21', gameId: 'crossy3d', gameName: 'Vượt Đường 3D', playerName: 'NeonHopper', avatar: '🐸', score: 740, date: '2026-12-29T03:30:00.000Z' },
   { id: 'lb-22', gameId: 'mine3d', gameName: 'Dò Mìn 3D Neon', playerName: 'MinePro', avatar: '💣', score: 640, date: '2026-12-29T04:00:00.000Z' },
-  { id: 'lb-23', gameId: 'target3d', gameName: 'Bắn Bia Phản Xạ 3D', playerName: 'SniperVN', avatar: '🎯', score: 880, date: '2026-12-29T04:30:00.000Z' }
+  { id: 'lb-23', gameId: 'target3d', gameName: 'Bắn Bia Phản Xạ 3D', playerName: 'SniperVN', avatar: '🎯', score: 880, date: '2026-12-29T04:30:00.000Z' },
+  { id: 'lb-24', gameId: 'game2048', gameName: '2048 Neon 3D', playerName: 'Cube2048', avatar: '🔢', score: 2048, date: '2026-12-29T05:00:00.000Z' },
+  { id: 'lb-25', gameId: 'simon3d', gameName: 'Nhớ Chuỗi Ánh Sáng 3D', playerName: 'FlashMind', avatar: '⚡', score: 650, date: '2026-12-29T05:30:00.000Z' }
 ];
 
 function ensureStore() {
@@ -117,6 +119,8 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.crossy3d?.bestScore || 0) >= 200) badges.add('🐸 Bậc Thầy Vượt Đường 3D');
   if ((gamesMap.mine3d?.bestScore || 0) >= 200) badges.add('💣 Chuyên Gia Gỡ Mìn 3D');
   if ((gamesMap.target3d?.bestScore || 0) >= 300) badges.add('🎯 Xạ Thủ Siêu Hạng 3D');
+  if ((gamesMap.game2048?.bestScore || 0) >= 500) badges.add('🔢 Bậc Thầy 2048 3D');
+  if ((gamesMap.simon3d?.bestScore || 0) >= 200) badges.add('⚡ Siêu Nhớ Chuỗi 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 
