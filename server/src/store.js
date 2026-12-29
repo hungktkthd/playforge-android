@@ -20,7 +20,10 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-9', gameId: 'racing3d', gameName: 'Đua Xe Neon 3D', playerName: 'TurboVN', avatar: '🏎️', score: 860, date: '2026-12-28T16:30:00.000Z' },
   { id: 'lb-10', gameId: 'stack3d', gameName: 'Xếp Tháp 3D', playerName: 'SkyBuilder', avatar: '🧱', score: 420, date: '2026-12-28T17:15:00.000Z' },
   { id: 'lb-11', gameId: 'shooter3d', gameName: 'Bắn Thiên Thạch 3D', playerName: 'StarAce', avatar: '🚀', score: 950, date: '2026-12-28T18:00:00.000Z' },
-  { id: 'lb-12', gameId: 'pong3d', gameName: 'Bóng Bàn Neon 3D', playerName: 'CyberPaddle', avatar: '🏓', score: 580, date: '2026-12-28T19:00:00.000Z' }
+  { id: 'lb-12', gameId: 'pong3d', gameName: 'Bóng Bàn Neon 3D', playerName: 'CyberPaddle', avatar: '🏓', score: 580, date: '2026-12-28T19:00:00.000Z' },
+  { id: 'lb-13', gameId: 'memory3d', gameName: 'Lật Thẻ Trí Nhớ 3D', playerName: 'MemoryKing', avatar: '🧊', score: 980, date: '2026-12-28T20:00:00.000Z' },
+  { id: 'lb-14', gameId: 'tetris3d', gameName: 'Xếp Gạch 3D', playerName: 'BlockMaster', avatar: '🧩', score: 1650, date: '2026-12-28T20:30:00.000Z' },
+  { id: 'lb-15', gameId: 'penalty3d', gameName: 'Sút Phạt 3D', playerName: 'StrikerVN', avatar: '⚽', score: 720, date: '2026-12-28T21:00:00.000Z' }
 ];
 
 function ensureStore() {
@@ -95,6 +98,9 @@ function recomputeBadges(user, userProgress) {
   if ((gamesMap.stack3d?.bestScore || 0) >= 100) badges.add('🧱 Kiến trúc sư 3D');
   if ((gamesMap.shooter3d?.bestScore || 0) >= 150) badges.add('🚀 Chiến binh Vũ trụ');
   if ((gamesMap.pong3d?.bestScore || 0) >= 120) badges.add('🏓 Cao thủ Bóng Bàn 3D');
+  if ((gamesMap.memory3d?.bestScore || 0) >= 300) badges.add('🧊 Siêu Trí Nhớ 3D');
+  if ((gamesMap.tetris3d?.bestScore || 0) >= 300) badges.add('🧩 Bậc Thầy Xếp Gạch 3D');
+  if ((gamesMap.penalty3d?.bestScore || 0) >= 200) badges.add('⚽ Vua Phá Lưới 3D');
   if (playedIds.some((id) => gamesMap[id]?.completed)) badges.add('🗺️ Phá đảo Map');
   if (state.customGames.some((g) => g.authorId === user.id)) badges.add('🛠️ Nhà sáng tạo Game');
 

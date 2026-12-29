@@ -97,7 +97,7 @@ export const Pong3DGame: React.FC<Pong3DGameProps> = ({
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     } catch {
       return;
     }
@@ -107,6 +107,8 @@ export const Pong3DGame: React.FC<Pong3DGameProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.setClearColor(0x050914, 1);
+    renderer.domElement.style.backgroundColor = '#050914';
+    renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -453,7 +455,7 @@ export const Pong3DGame: React.FC<Pong3DGameProps> = ({
       {/* 3D Table */}
       <div
         ref={mountRef}
-        className="flex-1 w-full touch-none"
+        className="flex-1 w-full touch-none bg-[#050914]"
         onPointerDown={(e) => steerByPointer(e.clientX)}
         onPointerMove={(e) => {
           if (e.buttons > 0 || e.pointerType === 'touch') steerByPointer(e.clientX);

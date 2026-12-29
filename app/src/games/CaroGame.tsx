@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Bot, Box, Camera, Grid2x2, RotateCcw, Trophy, Undo2, Users } from 'lucide-react';
+import { Bot, Box, Camera, Grid2x2, RotateCcw, RotateCw, Trophy, Undo2, Users } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import type { PlayerProfile, RoomFull } from '../types';
 import { triggerHaptic } from '../lib/config';
@@ -137,6 +137,7 @@ export const CaroGame: React.FC<CaroGameProps> = ({
   const isOnline = Boolean(room && room.gameState?.type === 'caro');
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [cameraTilt, setCameraTilt] = useState<'angled' | 'top'>('angled');
+  const [camYaw, setCamYaw] = useState(0);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const hasValidCheckpoint = Boolean(
@@ -281,7 +282,7 @@ export const CaroGame: React.FC<CaroGameProps> = ({
   const mount3DRef = useRef<HTMLDivElement | null>(null);
   const sceneSyncRef = useRef<{
     syncBoard: (b: (string | null)[][], last: [number, number] | null, win: [number, number][]) => void;
-    setTilt: (tilt: 'angled' | 'top') => void;
+    setTilt: (tilt: 'angled' | 'top', yaw: number) => void;
   } | null>(null);
 
   useEffect(() => {
@@ -466,44 +467,75 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       }
     };
 
-    const setTilt = (tilt: 'angled' | 'top') => {
-      desiredCam =
-        tilt === 'top' ? new THREE.Vector3(0, 16.2, 0.01) : new THREE.Vector3(0, 12.6, 10.6);
+    // Hover aim square outline
+    const aimGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(CELL * 0.94, 0.04, CELL * 0.94));
+    const aimMat = new THREE.LineBasicMaterial({ color: 0x22d3ee });
+    const aimBox = new THREE.LineSegments(aimGeo, aimMat);
+    aimBox.position.y = 0.02;
+    aimBox.visible = false;
+    scene.add(aimBox);
+
+    const setTilt = (tilt: 'angled' | 'top', yaw: number) => {
+      const aspectZoom = camera.aspect < 1 ? Math.min(1.45, 1 / Math.max(0.68, camera.aspect)) : 1;
+      if (tilt === 'top') {
+        desiredCam = new THREE.Vector3(0, 17.5 * aspectZoom, 0.01);
+      } else {
+        const radius = 11.4 * aspectZoom;
+        desiredCam = new THREE.Vector3(Math.sin(yaw) * radius, 13.4 * aspectZoom, Math.cos(yaw) * radius);
+      }
     };
 
     sceneSyncRef.current = { syncBoard, setTilt };
-    setTilt(cameraTilt);
+    setTilt(cameraTilt, camYaw);
     syncBoard(board, lastMove, winCells);
 
-    // Raycast tap handling
+    // Raycast tap + hover aim handling
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downPt: { x: number; y: number } | null = null;
 
+    const getHitCell = (clientX: number, clientY: number): [number, number] | null => {
+      const rect = renderer!.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(rayPlane);
+      if (hits.length === 0) return null;
+      const pt = hits[0].point;
+      const c = Math.floor((pt.x + BOARD_SPAN / 2) / CELL);
+      const r = Math.floor((pt.z + BOARD_SPAN / 2) / CELL);
+      if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) return [r, c];
+      return null;
+    };
+
     const onDown = (e: PointerEvent) => {
       downPt = { x: e.clientX, y: e.clientY };
+    };
+    const onMove = (e: PointerEvent) => {
+      const cell = getHitCell(e.clientX, e.clientY);
+      if (cell) {
+        const [ax, az] = cellToWorld(cell[0], cell[1]);
+        aimBox.position.set(ax, 0.02, az);
+        aimBox.visible = true;
+      } else {
+        aimBox.visible = false;
+      }
+    };
+    const onLeave = () => {
+      aimBox.visible = false;
     };
     const onUp = (e: PointerEvent) => {
       if (!downPt) return;
       const dist = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
       downPt = null;
       if (dist > 14) return;
-      const rect = renderer!.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(rayPlane);
-      if (hits.length > 0) {
-        const pt = hits[0].point;
-        const c = Math.floor((pt.x + BOARD_SPAN / 2) / CELL);
-        const r = Math.floor((pt.z + BOARD_SPAN / 2) / CELL);
-        if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
-          handleCellTapRef.current(r, c);
-        }
-      }
+      const cell = getHitCell(e.clientX, e.clientY);
+      if (cell) handleCellTapRef.current(cell[0], cell[1]);
     };
 
     renderer.domElement.addEventListener('pointerdown', onDown);
+    renderer.domElement.addEventListener('pointermove', onMove);
+    renderer.domElement.addEventListener('pointerleave', onLeave);
     renderer.domElement.addEventListener('pointerup', onUp);
 
     const ro = new ResizeObserver(() => {
@@ -549,8 +581,12 @@ export const CaroGame: React.FC<CaroGameProps> = ({
       ro.disconnect();
       if (renderer) {
         renderer.domElement.removeEventListener('pointerdown', onDown);
+        renderer.domElement.removeEventListener('pointermove', onMove);
+        renderer.domElement.removeEventListener('pointerleave', onLeave);
         renderer.domElement.removeEventListener('pointerup', onUp);
       }
+      aimGeo.dispose();
+      aimMat.dispose();
       baseGeo.dispose();
       baseMat.dispose();
       borderGeo.dispose();
@@ -581,8 +617,8 @@ export const CaroGame: React.FC<CaroGameProps> = ({
   }, [board, lastMove, winCells]);
 
   useEffect(() => {
-    sceneSyncRef.current?.setTilt(cameraTilt);
-  }, [cameraTilt]);
+    sceneSyncRef.current?.setTilt(cameraTilt, camYaw);
+  }, [cameraTilt, camYaw]);
 
   const onlineWinnerPlayer =
     isOnline && onlineState.winnerId
@@ -685,14 +721,36 @@ export const CaroGame: React.FC<CaroGameProps> = ({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {viewMode === '3d' && (
-            <button
-              type="button"
-              onClick={() => setCameraTilt((t) => (t === 'angled' ? 'top' : 'angled'))}
-              className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1"
-            >
-              <Camera className="w-3 h-3 text-cyan-300" />
-              {cameraTilt === 'angled' ? 'Góc 3D' : 'Thẳng'}
-            </button>
+            <>
+              {cameraTilt === 'angled' && (
+                <>
+                  <button
+                    type="button"
+                    title="Xoay trái"
+                    onClick={() => setCamYaw((y) => y - Math.PI / 6)}
+                    className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-cyan-300"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Xoay phải"
+                    onClick={() => setCamYaw((y) => y + Math.PI / 6)}
+                    className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-cyan-300"
+                  >
+                    <RotateCw className="w-3 h-3" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setCameraTilt((t) => (t === 'angled' ? 'top' : 'angled'))}
+                className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200 flex items-center gap-1"
+              >
+                <Camera className="w-3 h-3 text-cyan-300" />
+                {cameraTilt === 'angled' ? 'Góc 3D' : 'Thẳng'}
+              </button>
+            </>
           )}
           <button
             type="button"

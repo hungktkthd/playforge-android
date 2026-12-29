@@ -543,8 +543,44 @@ export function attachRoomManager(io) {
       const player = room.players.find((p) => p.id === socket.id);
       if (player) {
         player.ready = !player.ready;
+        room.lastActivityAt = Date.now();
         emitRoom(room);
       }
+    });
+
+    socket.on('room:change_game', (payload, cb) => {
+      const code = socketToRoom.get(socket.id);
+      const room = rooms.get(code);
+      if (!room) return cb?.({ ok: false, error: 'Không tìm thấy phòng.' });
+      if (room.hostId !== socket.id) {
+        return cb?.({ ok: false, error: 'Chỉ chủ phòng mới có thể đổi trò chơi.' });
+      }
+      if (room.status !== 'waiting') {
+        return cb?.({ ok: false, error: 'Hãy về sảnh chờ trước khi đổi trò chơi.' });
+      }
+      const gameId = String(payload?.gameId || 'caro');
+      const gameTitle = String(payload?.gameTitle || gameId).slice(0, 48);
+      const gameIcon = String(payload?.gameIcon || '🎮').slice(0, 8);
+      const defaultMax = gameId === 'caro' ? 2 : gameId === 'snake' ? 4 : 8;
+
+      room.gameId = gameId;
+      room.gameTitle = gameTitle;
+      room.gameIcon = gameIcon;
+      if (room.name.startsWith('Phòng ')) {
+        room.name = `Phòng ${gameTitle}`.slice(0, 40);
+      }
+      room.maxPlayers = Math.max(room.players.length, defaultMax);
+      room.lastActivityAt = Date.now();
+      room.messages.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
+        system: true,
+        text: `🎮 Chủ phòng đã đổi trò chơi sang ${gameIcon} ${gameTitle}`,
+        time: Date.now()
+      });
+      if (room.messages.length > 60) room.messages = room.messages.slice(-60);
+      emitRoom(room);
+      broadcastLobby();
+      cb?.({ ok: true });
     });
 
     socket.on('room:chat', (text) => {

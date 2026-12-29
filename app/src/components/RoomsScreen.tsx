@@ -22,6 +22,9 @@ import { Racing3DGame } from '../games/Racing3DGame';
 import { Stack3DGame } from '../games/Stack3DGame';
 import { SpaceShooter3DGame } from '../games/SpaceShooter3DGame';
 import { Pong3DGame } from '../games/Pong3DGame';
+import { Memory3DGame } from '../games/Memory3DGame';
+import { Tetris3DGame } from '../games/Tetris3DGame';
+import { Penalty3DGame } from '../games/Penalty3DGame';
 import { CustomGameRunner } from '../games/CustomGameRunner';
 
 interface RoomsScreenProps {
@@ -65,6 +68,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
   const [chatText, setChatText] = useState('');
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showSwitchGame, setShowSwitchGame] = useState(false);
   const [raceNow, setRaceNow] = useState(Date.now());
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -133,7 +137,7 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
       const raceLeftSec = raceState ? Math.max(0, Math.ceil((raceState.endsAt - raceNow) / 1000)) : 0;
 
       return (
-        <div className="flex flex-col h-[calc(100dvh-88px)] max-w-2xl mx-auto">
+        <div className="flex flex-col h-[100dvh] max-w-4xl mx-auto">
           {/* Top Room Game Bar */}
           <div className="px-3 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -192,11 +196,15 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
               />
             )}
             {(() => {
-              const isBuiltinRace =
-                activeRoom.gameId === 'racing3d' ||
-                activeRoom.gameId === 'stack3d' ||
-                activeRoom.gameId === 'shooter3d' ||
-                activeRoom.gameId === 'pong3d';
+              const isBuiltinRace = [
+                'racing3d',
+                'stack3d',
+                'shooter3d',
+                'pong3d',
+                'memory3d',
+                'tetris3d',
+                'penalty3d',
+              ].includes(activeRoom.gameId);
               if (!raceState || (!customTarget && !isBuiltinRace)) return null;
               return (
                 <div className="flex flex-col h-full">
@@ -250,6 +258,30 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
                         inRoom
                         onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
                         onSubmitScore={(sc) => onSubmitScore('pong3d', 'Bóng Bàn Neon 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'memory3d' && (
+                      <Memory3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('memory3d', 'Lật Thẻ Trí Nhớ 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'tetris3d' && (
+                      <Tetris3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('tetris3d', 'Xếp Gạch 3D', sc)}
+                      />
+                    )}
+                    {activeRoom.gameId === 'penalty3d' && (
+                      <Penalty3DGame
+                        profile={profile}
+                        inRoom
+                        onLiveScore={(sc) => socket.emit('custom:score', { score: sc })}
+                        onSubmitScore={(sc) => onSubmitScore('penalty3d', 'Sút Phạt 3D', sc)}
                       />
                     )}
                     {customTarget && (
@@ -396,6 +428,48 @@ export const RoomsScreen: React.FC<RoomsScreenProps> = ({
           </div>
 
           <div className="pt-2 space-y-2">
+            {isHost && (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowSwitchGame((v) => !v)}
+                  className="w-full py-2 rounded-xl bg-slate-900 border border-violet-500/40 text-violet-200 text-xs font-bold"
+                >
+                  {showSwitchGame ? '▲ Đóng danh sách đổi game' : `🔄 Đổi trò chơi (Hiện tại: ${activeRoom.gameIcon} ${activeRoom.gameTitle})`}
+                </button>
+                {showSwitchGame && (
+                  <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-1 rounded-xl bg-slate-950/70 border border-slate-800">
+                    {allSelectableGames.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          socket.emit(
+                            'room:change_game',
+                            { gameId: g.id, gameTitle: g.title, gameIcon: g.icon },
+                            (res: { ok: boolean; error?: string }) => {
+                              if (res?.ok) {
+                                setShowSwitchGame(false);
+                                onNotify(`Đã đổi sang ${g.icon} ${g.title}`);
+                              } else if (res?.error) {
+                                onNotify(res.error);
+                              }
+                            }
+                          );
+                        }}
+                        className={`px-2.5 py-2 rounded-lg text-[11px] font-bold text-left truncate border ${
+                          activeRoom.gameId === g.id
+                            ? 'bg-cyan-500/20 border-cyan-400 text-white'
+                            : 'bg-slate-900 border-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {g.icon} {g.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {activeRoom.gameId === 'caro' && activeRoom.players.length < 2 && (
               <div className="text-center text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
                 Cần thêm 1 người nữa (1/2) — Gửi link mời hoặc mã phòng cho bạn bè!

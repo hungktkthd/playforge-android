@@ -58,7 +58,7 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     } catch {
       return;
     }
@@ -68,6 +68,8 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.setClearColor(0x090b18, 1);
+    renderer.domElement.style.backgroundColor = '#090B18';
+    renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -484,7 +486,7 @@ export const Stack3DGame: React.FC<Stack3DGameProps> = ({
         </div>
       )}
 
-      <div ref={mountRef} className="flex-1 w-full" />
+      <div ref={mountRef} className="flex-1 w-full bg-[#090B18]" />
 
       {!started && !gameOver && (
         <div className="absolute bottom-8 inset-x-0 z-10 flex flex-col items-center gap-2 pointer-events-none">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Box,
   Cloud,
@@ -12,6 +12,7 @@ import {
   PlusCircle,
   Search,
   Sparkles,
+  Star,
   Users,
   Volume2,
   VolumeX,
@@ -24,18 +25,26 @@ import type {
   UserProgressStore,
 } from '../types';
 import { BUILTIN_GAMES } from '../lib/api';
-import { Hero3DCanvas } from './Hero3DCanvas';
+import { DailyMissionsCard, type DailyProgress } from './DailyMissionsCard';
+
+const Hero3DCanvas = lazy(() =>
+  import('./Hero3DCanvas').then((m) => ({ default: m.Hero3DCanvas }))
+);
 
 interface HubScreenProps {
   profile: PlayerProfile;
   isSignedIn: boolean;
   progress: UserProgressStore;
+  daily: DailyProgress;
+  favorites: string[];
   onlineUsers: number;
   roomCount: number;
   connected: boolean;
   showHero3D: boolean;
   sfxMuted: boolean;
   onToggleSfx: () => void;
+  onToggleFavorite: (gameId: string) => void;
+  onClaimMission: (missionId: string, xpReward: number, title: string) => void;
   customGames: CustomGame[];
   onPlayBuiltinSolo: (game: BuiltinGame) => void;
   onCreateOnlineRoom: (game: { id: string; title: string; icon: string }) => void;
@@ -59,12 +68,16 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   profile,
   isSignedIn,
   progress,
+  daily,
+  favorites,
   onlineUsers,
   roomCount,
   connected,
   showHero3D,
   sfxMuted,
   onToggleSfx,
+  onToggleFavorite,
+  onClaimMission,
   customGames,
   onPlayBuiltinSolo,
   onCreateOnlineRoom,
@@ -77,12 +90,13 @@ export const HubScreen: React.FC<HubScreenProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
-  const [builtinCat, setBuiltinCat] = useState<'all' | 'action' | 'brain'>('all');
+  const [builtinCat, setBuiltinCat] = useState<'all' | 'fav' | 'action' | 'brain' | 'sports'>('all');
 
   const filteredBuiltin = useMemo(() => {
     if (builtinCat === 'all') return BUILTIN_GAMES;
+    if (builtinCat === 'fav') return BUILTIN_GAMES.filter((g) => favorites.includes(g.id));
     return BUILTIN_GAMES.filter((g) => g.category === builtinCat);
-  }, [builtinCat]);
+  }, [builtinCat, favorites]);
 
   const continueList = useMemo(() => {
     return Object.values(progress.games || {})
@@ -139,12 +153,19 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <div className="text-[10px] text-slate-400 truncate flex items-center gap-1">
               {isSignedIn ? (
                 <>
-                  <Cloud className="w-3 h-3 text-emerald-400" />
-                  <span className="text-emerald-300">{profile.email || 'Đã đồng bộ Cloud'}</span>
+                  <Cloud className="w-3 h-3 text-emerald-400 shrink-0" />
+                  <span className="text-emerald-300 truncate">{profile.email || 'Cloud'}</span>
+                  <span className="text-cyan-300 shrink-0">• {(profile.xp || 0) % 250}/250 XP</span>
                 </>
               ) : (
-                <span>Khách • Lưu cục bộ</span>
+                <span>Khách • {(profile.xp || 0) % 250}/250 XP</span>
               )}
+            </div>
+            <div className="w-28 h-1 mt-0.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"
+                style={{ width: `${Math.min(100, Math.round((((profile.xp || 0) % 250) / 250) * 100))}%` }}
+              />
             </div>
           </div>
         </button>
@@ -185,7 +206,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       <div className="relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-[#0F1634] via-[#1C1245] to-[#0B1228] border border-cyan-500/40 card-3d min-h-[218px] flex flex-col justify-between">
         {showHero3D && (
           <div className="absolute inset-0 z-0 opacity-90">
-            <Hero3DCanvas />
+            <Suspense fallback={null}>
+              <Hero3DCanvas />
+            </Suspense>
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#060812]/95 via-[#090B14]/80 to-[#090B14]/35 z-[1] pointer-events-none" />
@@ -211,7 +234,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             PlayForge <span className="text-cyan-300">3D Hub</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-200/90 mt-1.5 leading-relaxed">
-            7 game 3D WebGL chơi mượt trên 4G & Wi-Fi, tự tạo map/game 3D và lưu tiến trình Cloud.
+            {BUILTIN_GAMES.length} game 3D WebGL chơi mượt trên 4G & Wi-Fi, tự tạo map/game 3D và lưu tiến trình Cloud.
           </p>
         </div>
 
@@ -232,6 +255,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Daily Missions Card */}
+      <DailyMissionsCard daily={daily} onClaimMission={onClaimMission} />
 
       {/* Continue Playing / Saved Progress Strip */}
       {continueList.length > 0 && (
@@ -280,7 +306,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
         </section>
       )}
 
-      {/* 7 Built-in 3D Games */}
+      {/* 10 Built-in 3D Games */}
       <section className="space-y-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
@@ -292,13 +318,15 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[
               { key: 'all', label: `Tất cả ${BUILTIN_GAMES.length} Game 3D` },
+              { key: 'fav', label: `⭐ Yêu thích (${favorites.length})` },
               { key: 'action', label: 'Đua & Hành động' },
               { key: 'brain', label: 'Trí tuệ' },
+              { key: 'sports', label: 'Thể thao' },
             ].map((c) => (
               <button
                 key={c.key}
                 type="button"
-                onClick={() => setBuiltinCat(c.key as 'all' | 'action' | 'brain')}
+                onClick={() => setBuiltinCat(c.key as 'all' | 'fav' | 'action' | 'brain' | 'sports')}
                 className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
                   builtinCat === c.key
                     ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
@@ -311,38 +339,56 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredBuiltin.map((game) => {
-            const saved = progress.games?.[game.id];
-            return (
-              <div
-                key={game.id}
-                className={`card-3d rounded-2xl p-4 bg-gradient-to-br ${game.gradient} border border-slate-600/50 flex flex-col gap-3`}
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className="w-12 h-12 rounded-2xl bg-slate-950/75 border flex items-center justify-center text-2xl shrink-0"
-                    style={{ borderColor: `${game.accent}66` }}
-                  >
-                    {game.icon}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h3 className="font-black text-white text-base">{game.title}</h3>
+        {filteredBuiltin.length === 0 ? (
+          <div className="glass-panel rounded-2xl p-6 text-center text-xs text-slate-400">
+            Chưa có game yêu thích nào. Nhấn biểu tượng ⭐ trên thẻ game để lưu vào danh sách!
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredBuiltin.map((game) => {
+              const saved = progress.games?.[game.id];
+              const isFav = favorites.includes(game.id);
+              return (
+                <div
+                  key={game.id}
+                  className={`card-3d rounded-2xl p-4 bg-gradient-to-br ${game.gradient} border border-slate-600/50 flex flex-col justify-between gap-3`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="w-12 h-12 rounded-2xl bg-slate-950/75 border flex items-center justify-center text-2xl shrink-0"
+                      style={{ borderColor: `${game.accent}66` }}
+                    >
+                      {game.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <h3 className="font-black text-white text-base">{game.title}</h3>
+                        <button
+                          type="button"
+                          title={isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+                          onClick={() => onToggleFavorite(game.id)}
+                          className="p-1 rounded-lg bg-slate-950/60 border border-slate-700/70 shrink-0"
+                        >
+                          <Star
+                            className={`w-3.5 h-3.5 ${
+                              isFav ? 'text-amber-400 fill-amber-400' : 'text-slate-400'
+                            }`}
+                          />
+                        </button>
+                      </div>
                       {saved?.checkpoint ? (
-                        <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">
+                        <span className="inline-block mt-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">
                           💾 Đang lưu
                         </span>
                       ) : saved?.bestScore ? (
-                        <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                        <span className="inline-block mt-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                           🏆 {saved.bestScore} đ
                         </span>
                       ) : null}
+                      <p className="text-[11px] font-bold text-cyan-300 mt-0.5">{game.subtitle}</p>
+                      <p className="text-xs text-slate-200/90 mt-1 line-clamp-2">{game.description}</p>
                     </div>
-                    <p className="text-[11px] font-bold text-cyan-300 mt-0.5">{game.subtitle}</p>
-                    <p className="text-xs text-slate-200/90 mt-1 line-clamp-2">{game.description}</p>
                   </div>
-                </div>
 
                 <div className="flex flex-col gap-2.5">
                   <div className="flex flex-wrap gap-1.5">
@@ -376,9 +422,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   </div>
                 </div>
               </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Community & Self-Created Custom Games */}

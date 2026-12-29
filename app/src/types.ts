@@ -65,7 +65,17 @@ export interface SaveProgressPayload {
 }
 
 export interface BuiltinGame {
-  id: 'caro' | 'quiz' | 'snake' | 'racing3d' | 'stack3d' | 'shooter3d' | 'pong3d';
+  id:
+    | 'caro'
+    | 'quiz'
+    | 'snake'
+    | 'racing3d'
+    | 'stack3d'
+    | 'shooter3d'
+    | 'pong3d'
+    | 'memory3d'
+    | 'tetris3d'
+    | 'penalty3d';
   title: string;
   subtitle: string;
   description: string;
@@ -75,7 +85,7 @@ export interface BuiltinGame {
   minPlayers: number;
   maxPlayers: number;
   tags: string[];
-  category?: 'action' | 'brain';
+  category?: 'action' | 'brain' | 'sports';
 }
 
 export interface MapData {

@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Gamepad2,
   Hammer,
   Heart,
+  Loader2,
   Trophy,
   User,
   Users,
@@ -62,23 +63,93 @@ import {
 import { getSocket, reconnectSocket } from './lib/socket';
 import { sfx } from './lib/sfx';
 import { HubScreen } from './components/HubScreen';
-import { RoomsScreen } from './components/RoomsScreen';
-import { StudioScreen } from './components/StudioScreen';
-import { LeaderboardScreen } from './components/LeaderboardScreen';
-import { ProfileScreen } from './components/ProfileScreen';
-import { CaroGame } from './games/CaroGame';
-import { QuizGame } from './games/QuizGame';
-import { SnakeGame } from './games/SnakeGame';
-import { Racing3DGame } from './games/Racing3DGame';
-import { Stack3DGame } from './games/Stack3DGame';
-import { SpaceShooter3DGame } from './games/SpaceShooter3DGame';
-import { Pong3DGame } from './games/Pong3DGame';
-import { CustomGameRunner } from './games/CustomGameRunner';
+import {
+  loadDailyProgress,
+  saveDailyProgress,
+  type DailyProgress,
+} from './components/DailyMissionsCard';
+
+// Code-split secondary screens and heavy Three.js 3D engines for ultra-fast 4G loads!
+const RoomsScreen = lazy(() =>
+  import('./components/RoomsScreen').then((m) => ({ default: m.RoomsScreen }))
+);
+const StudioScreen = lazy(() =>
+  import('./components/StudioScreen').then((m) => ({ default: m.StudioScreen }))
+);
+const LeaderboardScreen = lazy(() =>
+  import('./components/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen }))
+);
+const ProfileScreen = lazy(() =>
+  import('./components/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
+);
+
+const CaroGame = lazy(() =>
+  import('./games/CaroGame').then((m) => ({ default: m.CaroGame }))
+);
+const QuizGame = lazy(() =>
+  import('./games/QuizGame').then((m) => ({ default: m.QuizGame }))
+);
+const SnakeGame = lazy(() =>
+  import('./games/SnakeGame').then((m) => ({ default: m.SnakeGame }))
+);
+const Racing3DGame = lazy(() =>
+  import('./games/Racing3DGame').then((m) => ({ default: m.Racing3DGame }))
+);
+const Stack3DGame = lazy(() =>
+  import('./games/Stack3DGame').then((m) => ({ default: m.Stack3DGame }))
+);
+const SpaceShooter3DGame = lazy(() =>
+  import('./games/SpaceShooter3DGame').then((m) => ({ default: m.SpaceShooter3DGame }))
+);
+const Pong3DGame = lazy(() =>
+  import('./games/Pong3DGame').then((m) => ({ default: m.Pong3DGame }))
+);
+const Memory3DGame = lazy(() =>
+  import('./games/Memory3DGame').then((m) => ({ default: m.Memory3DGame }))
+);
+const Tetris3DGame = lazy(() =>
+  import('./games/Tetris3DGame').then((m) => ({ default: m.Tetris3DGame }))
+);
+const Penalty3DGame = lazy(() =>
+  import('./games/Penalty3DGame').then((m) => ({ default: m.Penalty3DGame }))
+);
+const CustomGameRunner = lazy(() =>
+  import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
+);
+
+const FAV_KEY = 'playforge_favorites_v1';
+
+function loadFavorites(): string[] {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+const LoadingFallback: React.FC = () => (
+  <div className="flex flex-col items-center justify-center h-64 gap-3 text-cyan-300">
+    <Loader2 className="w-7 h-7 animate-spin" />
+    <span className="text-xs font-bold">Đang tải không gian 3D...</span>
+  </div>
+);
 
 type ActivePlaySession =
   | { kind: 'builtin'; game: BuiltinGame }
   | { kind: 'custom'; game: CustomGame }
   | null;
+
+const FULLSCREEN_3D_IDS = new Set([
+  'racing3d',
+  'stack3d',
+  'shooter3d',
+  'pong3d',
+  'memory3d',
+  'tetris3d',
+  'penalty3d',
+]);
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('hub');
@@ -86,6 +157,8 @@ export default function App() {
   const [isSignedIn, setIsSignedIn] = useState<boolean>(() => Boolean(getAuthToken()));
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
   const [progress, setProgress] = useState<UserProgressStore>(() => loadLocalProgress());
+  const [daily, setDaily] = useState<DailyProgress>(() => loadDailyProgress());
+  const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
   const [socket, setSocket] = useState(() => getSocket());
   const [connected, setConnected] = useState(false);
   const [showOfflineBanner, setShowOfflineBanner] = useState(false);
@@ -110,6 +183,78 @@ export default function App() {
     setSfxMuted(nextMuted);
     notify(nextMuted ? '🔇 Đã tắt âm thanh hiệu ứng' : '🔊 Đã bật âm thanh 3D');
   }, [notify]);
+
+  const handleToggleFavorite = useCallback(
+    (gameId: string) => {
+      sfx.click();
+      triggerHaptic('light');
+      setFavorites((prev) => {
+        const exists = prev.includes(gameId);
+        const next = exists ? prev.filter((id) => id !== gameId) : [...prev, gameId];
+        try {
+          localStorage.setItem(FAV_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        notify(exists ? 'Đã bỏ khỏi yêu thích' : '⭐ Đã thêm vào game yêu thích!');
+        return next;
+      });
+    },
+    [notify]
+  );
+
+  const bumpDaily = useCallback((gameId: string, score = 0) => {
+    setDaily((prev) => {
+      const unique = prev.uniqueGamesToday.includes(gameId)
+        ? prev.uniqueGamesToday
+        : [...prev.uniqueGamesToday, gameId];
+      const next: DailyProgress = {
+        ...prev,
+        playsToday: prev.playsToday + 1,
+        maxScoreToday: Math.max(prev.maxScoreToday, score),
+        uniqueGamesToday: unique,
+      };
+      saveDailyProgress(next);
+      return next;
+    });
+  }, []);
+
+  const handleClaimMission = useCallback(
+    (missionId: string, xpReward: number, title: string) => {
+      sfx.win();
+      triggerHaptic('medium');
+      setDaily((prev) => {
+        if (prev.claimedIds.includes(missionId)) return prev;
+        const next = { ...prev, claimedIds: [...prev.claimedIds, missionId] };
+        saveDailyProgress(next);
+        return next;
+      });
+      setProfile((prev) => {
+        const nextXp = (prev.xp || 0) + xpReward;
+        const updated: PlayerProfile = {
+          ...prev,
+          xp: nextXp,
+          level: Math.floor(nextXp / 250) + 1,
+        };
+        saveProfile(updated);
+        return updated;
+      });
+      if (getAuthToken()) {
+        saveCloudProgress('daily-mission', {
+          gameTitle: 'Nhiệm vụ hàng ngày',
+          gameIcon: '🎯',
+          addXp: xpReward,
+        })
+          .then((res) => {
+            setProfile(res.user);
+            saveProfile(res.user);
+          })
+          .catch(() => {});
+      }
+      notify(`🎁 Hoàn thành "${title}"! Nhận +${xpReward} XP!`);
+    },
+    [notify]
+  );
 
   useEffect(() => {
     if (connected) {
@@ -184,11 +329,10 @@ export default function App() {
         }
       }
     } catch {
-      // keep local state when offline
+      // keep local state
     }
   }, []);
 
-  // Auto-discover public 4G/Wi-Fi HTTPS server URL on native Android APKs
   useEffect(() => {
     initNativeShell();
     const runStartup = async () => {
@@ -227,7 +371,6 @@ export default function App() {
     runStartup();
   }, [completeAuthWithToken, loadInitialData, notify]);
 
-  // Reconnect & merge progress automatically when 4G / Wi-Fi comes back online
   useEffect(() => {
     const onOnline = async () => {
       if (Capacitor.isNativePlatform() && !isManualServerUrl()) {
@@ -255,7 +398,6 @@ export default function App() {
     return () => window.removeEventListener('online', onOnline);
   }, [socket, loadInitialData]);
 
-  // Android deep link handler + hardware Back button
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -288,7 +430,6 @@ export default function App() {
     };
   }, [activePlay, activeRoom, tab, socket, completeAuthWithToken, notify]);
 
-  // Socket event bindings
   useEffect(() => {
     const onConnect = () => {
       setConnected(true);
@@ -424,7 +565,6 @@ export default function App() {
   const handleSignOut = () => {
     setAuthToken(null);
     setIsSignedIn(false);
-    // Keep player's local saved cards intact when reverting to Guest mode
     const localSaved = loadLocalProgress();
     const guestProfile: PlayerProfile = {
       id: 'player-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -467,6 +607,7 @@ export default function App() {
   const handleSubmitScore = useCallback(
     async (gameId: string, gameName: string, score: number, gameIcon = '🎮') => {
       if (score <= 0) return;
+      bumpDaily(gameId, score);
       recordProgress(gameId, {
         gameTitle: gameName,
         gameIcon,
@@ -487,10 +628,10 @@ export default function App() {
         setLbRefresh((n) => n + 1);
         notify(`🏆 Đã lưu kỷ lục ${score} điểm (${gameName})!`);
       } catch {
-        // local progress already saved
+        // local saved
       }
     },
-    [profile.name, profile.avatar, notify, recordProgress]
+    [profile.name, profile.avatar, notify, recordProgress, bumpDaily]
   );
 
   const handleCreateRoom = (opts: {
@@ -550,9 +691,17 @@ export default function App() {
     setActiveRoom(null);
   };
 
+  const handleOpenBuiltinSolo = (game: BuiltinGame) => {
+    triggerHaptic('light');
+    sfx.click();
+    bumpDaily(game.id, 0);
+    setActivePlay({ kind: 'builtin', game });
+  };
+
   const handlePlayCustomGame = (game: CustomGame) => {
     triggerHaptic('light');
     sfx.click();
+    bumpDaily(game.id, 0);
     recordGamePlay(game.id);
     setCustomGames((prev) =>
       prev.map((g) => (g.id === game.id ? { ...g, plays: (g.plays || 0) + 1 } : g))
@@ -564,7 +713,7 @@ export default function App() {
     sfx.click();
     const builtin = BUILTIN_GAMES.find((b) => b.id === entry.gameId);
     if (builtin) {
-      setActivePlay({ kind: 'builtin', game: builtin });
+      handleOpenBuiltinSolo(builtin);
       return;
     }
     const custom = customGames.find((c) => c.id === entry.gameId);
@@ -631,11 +780,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full text-slate-100 flex flex-col">
-      {/* Subtle Offline / Reconnecting Banner (only after 2.5s delay) */}
       {showOfflineBanner && !connected && (
         <div className="bg-amber-500/15 border-b border-amber-400/35 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-200 safe-top">
           <span className="truncate font-semibold">
-            Chế độ Ngoại tuyến — 7 game 3D chơi đơn vẫn chạy mượt
+            Chế độ Ngoại tuyến — {BUILTIN_GAMES.length} game 3D chơi đơn vẫn chạy mượt
           </span>
           <button
             type="button"
@@ -650,25 +798,24 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Scrollable Area */}
       <main className={`flex-1 overflow-y-auto ${showOfflineBanner && !connected ? 'pt-2' : 'safe-top'}`}>
         {tab === 'hub' && (
           <HubScreen
             profile={profile}
             isSignedIn={isSignedIn}
             progress={progress}
+            daily={daily}
+            favorites={favorites}
             onlineUsers={onlineUsers}
             roomCount={publicRooms.length}
             connected={connected}
             showHero3D={!activePlay && !activeRoom}
             sfxMuted={sfxMuted}
             onToggleSfx={handleToggleSfx}
+            onToggleFavorite={handleToggleFavorite}
+            onClaimMission={handleClaimMission}
             customGames={customGames}
-            onPlayBuiltinSolo={(game) => {
-              triggerHaptic('light');
-              sfx.click();
-              setActivePlay({ kind: 'builtin', game });
-            }}
+            onPlayBuiltinSolo={handleOpenBuiltinSolo}
             onCreateOnlineRoom={(g) =>
               handleCreateRoom({ gameId: g.id, gameTitle: g.title, gameIcon: g.icon })
             }
@@ -681,62 +828,64 @@ export default function App() {
           />
         )}
 
-        {tab === 'rooms' && (
-          <RoomsScreen
-            profile={profile}
-            socket={socket}
-            connected={connected}
-            publicRooms={publicRooms}
-            activeRoom={activeRoom}
-            customGames={customGames}
-            onCreateRoom={handleCreateRoom}
-            onJoinRoom={handleJoinRoom}
-            onLeaveRoom={handleLeaveRoom}
-            onSubmitScore={(gid, gname, sc) => handleSubmitScore(gid, gname, sc)}
-            onNotify={notify}
-          />
-        )}
+        <Suspense fallback={<LoadingFallback />}>
+          {tab === 'rooms' && (
+            <RoomsScreen
+              profile={profile}
+              socket={socket}
+              connected={connected}
+              publicRooms={publicRooms}
+              activeRoom={activeRoom}
+              customGames={customGames}
+              onCreateRoom={handleCreateRoom}
+              onJoinRoom={handleJoinRoom}
+              onLeaveRoom={handleLeaveRoom}
+              onSubmitScore={(gid, gname, sc) => handleSubmitScore(gid, gname, sc)}
+              onNotify={notify}
+            />
+          )}
 
-        {tab === 'studio' && (
-          <StudioScreen
-            profile={profile}
-            socket={socket}
-            editingGame={editingGame}
-            onClearEditing={() => setEditingGame(null)}
-            onPublish={handlePublishGame}
-            onNotify={notify}
-          />
-        )}
+          {tab === 'studio' && (
+            <StudioScreen
+              profile={profile}
+              socket={socket}
+              editingGame={editingGame}
+              onClearEditing={() => setEditingGame(null)}
+              onPublish={handlePublishGame}
+              onNotify={notify}
+            />
+          )}
 
-        {tab === 'leaderboard' && (
-          <LeaderboardScreen customGames={customGames} refreshToken={lbRefresh} />
-        )}
+          {tab === 'leaderboard' && (
+            <LeaderboardScreen customGames={customGames} refreshToken={lbRefresh} />
+          )}
 
-        {tab === 'profile' && (
-          <ProfileScreen
-            profile={profile}
-            isSignedIn={isSignedIn}
-            authConfig={authConfig}
-            progress={progress}
-            connected={connected}
-            health={health}
-            customGames={customGames}
-            onStartGoogleOAuth={handleStartGoogleOAuth}
-            onQuickGoogleSignIn={handleQuickGoogleSignIn}
-            onSignOut={handleSignOut}
-            onUpdateProfile={handleUpdateProfile}
-            onServerUrlChanged={handleServerUrlChanged}
-            onResumeSavedGame={handleResumeSavedGame}
-            onClearCheckpoint={handleClearCheckpoint}
-            onPlayGame={handlePlayCustomGame}
-            onEditGame={(g) => {
-              setEditingGame(g);
-              setTab('studio');
-            }}
-            onDeleteGame={handleDeleteGame}
-            onNotify={notify}
-          />
-        )}
+          {tab === 'profile' && (
+            <ProfileScreen
+              profile={profile}
+              isSignedIn={isSignedIn}
+              authConfig={authConfig}
+              progress={progress}
+              connected={connected}
+              health={health}
+              customGames={customGames}
+              onStartGoogleOAuth={handleStartGoogleOAuth}
+              onQuickGoogleSignIn={handleQuickGoogleSignIn}
+              onSignOut={handleSignOut}
+              onUpdateProfile={handleUpdateProfile}
+              onServerUrlChanged={handleServerUrlChanged}
+              onResumeSavedGame={handleResumeSavedGame}
+              onClearCheckpoint={handleClearCheckpoint}
+              onPlayGame={handlePlayCustomGame}
+              onEditGame={(g) => {
+                setEditingGame(g);
+                setTab('studio');
+              }}
+              onDeleteGame={handleDeleteGame}
+              onNotify={notify}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Fullscreen Solo 3D Game Player Modal */}
@@ -793,172 +942,220 @@ export default function App() {
 
           <div
             className={`flex-1 relative ${
-              activePlay.kind === 'builtin' &&
-              ['racing3d', 'stack3d', 'shooter3d', 'pong3d'].includes(activePlay.game.id)
+              activePlay.kind === 'builtin' && FULLSCREEN_3D_IDS.has(activePlay.game.id)
                 ? 'overflow-hidden'
                 : 'overflow-y-auto'
             }`}
           >
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'caro' && (
-              <CaroGame
-                profile={profile}
-                socket={socket}
-                savedCheckpoint={progress.games?.caro?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('caro', {
-                    gameTitle: 'Cờ Caro 3D',
-                    gameIcon: '⭕',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    won: meta?.won,
-                    score: meta?.score,
-                    addXp: meta?.won ? 60 : 0,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro 3D', sc, '⭕')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'quiz' && (
-              <QuizGame
-                profile={profile}
-                socket={socket}
-                savedCheckpoint={progress.games?.quiz?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('quiz', {
-                    gameTitle: 'Đố Vui Tốc Độ 3D',
-                    gameIcon: '🧠',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    completed: meta?.completed,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ 3D', sc, '🧠')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'snake' && (
-              <SnakeGame
-                profile={profile}
-                socket={socket}
-                savedCheckpoint={progress.games?.snake?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('snake', {
-                    gameTitle: 'Đấu Trường Rắn 3D',
-                    gameIcon: '🐍',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn 3D', sc, '🐍')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'racing3d' && (
-              <Racing3DGame
-                profile={profile}
-                savedCheckpoint={progress.games?.racing3d?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('racing3d', {
-                    gameTitle: 'Đua Xe Neon 3D',
-                    gameIcon: '🏎️',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('racing3d', 'Đua Xe Neon 3D', sc, '🏎️')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'stack3d' && (
-              <Stack3DGame
-                profile={profile}
-                savedCheckpoint={progress.games?.stack3d?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('stack3d', {
-                    gameTitle: 'Xếp Tháp 3D',
-                    gameIcon: '🧱',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('stack3d', 'Xếp Tháp 3D', sc, '🧱')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'shooter3d' && (
-              <SpaceShooter3DGame
-                profile={profile}
-                savedCheckpoint={progress.games?.shooter3d?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('shooter3d', {
-                    gameTitle: 'Bắn Thiên Thạch 3D',
-                    gameIcon: '🚀',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc, '🚀')}
-              />
-            )}
-            {activePlay.kind === 'builtin' && activePlay.game.id === 'pong3d' && (
-              <Pong3DGame
-                profile={profile}
-                savedCheckpoint={progress.games?.pong3d?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress('pong3d', {
-                    gameTitle: 'Bóng Bàn Neon 3D',
-                    gameIcon: '🏓',
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    score: meta?.score,
-                  })
-                }
-                onSubmitScore={(sc) => handleSubmitScore('pong3d', 'Bóng Bàn Neon 3D', sc, '🏓')}
-              />
-            )}
-            {activePlay.kind === 'custom' && (
-              <CustomGameRunner
-                game={activePlay.game}
-                profile={profile}
-                socket={socket}
-                savedCheckpoint={progress.games?.[activePlay.game.id]?.checkpoint}
-                onSaveCheckpoint={(cp, label, meta) =>
-                  recordProgress(activePlay.game.id, {
-                    gameTitle: activePlay.game.title,
-                    gameIcon: activePlay.game.icon,
-                    checkpoint: cp,
-                    checkpointLabel: label,
-                    completed: meta?.completed,
-                    score: meta?.score,
-                    addXp: meta?.completed ? 75 : 0,
-                  })
-                }
-                onSubmitScore={(sc) =>
-                  handleSubmitScore(
-                    activePlay.game.id,
-                    activePlay.game.title,
-                    sc,
-                    activePlay.game.icon
-                  )
-                }
-              />
-            )}
+            <Suspense fallback={<LoadingFallback />}>
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'caro' && (
+                <CaroGame
+                  profile={profile}
+                  socket={socket}
+                  savedCheckpoint={progress.games?.caro?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('caro', {
+                      gameTitle: 'Cờ Caro 3D',
+                      gameIcon: '⭕',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      won: meta?.won,
+                      score: meta?.score,
+                      addXp: meta?.won ? 60 : 0,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('caro', 'Cờ Caro 3D', sc, '⭕')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'quiz' && (
+                <QuizGame
+                  profile={profile}
+                  socket={socket}
+                  savedCheckpoint={progress.games?.quiz?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('quiz', {
+                      gameTitle: 'Đố Vui Tốc Độ 3D',
+                      gameIcon: '🧠',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      completed: meta?.completed,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('quiz', 'Đố Vui Tốc Độ 3D', sc, '🧠')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'snake' && (
+                <SnakeGame
+                  profile={profile}
+                  socket={socket}
+                  savedCheckpoint={progress.games?.snake?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('snake', {
+                      gameTitle: 'Đấu Trường Rắn 3D',
+                      gameIcon: '🐍',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('snake', 'Đấu Trường Rắn 3D', sc, '🐍')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'racing3d' && (
+                <Racing3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.racing3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('racing3d', {
+                      gameTitle: 'Đua Xe Neon 3D',
+                      gameIcon: '🏎️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('racing3d', 'Đua Xe Neon 3D', sc, '🏎️')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'stack3d' && (
+                <Stack3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.stack3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('stack3d', {
+                      gameTitle: 'Xếp Tháp 3D',
+                      gameIcon: '🧱',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('stack3d', 'Xếp Tháp 3D', sc, '🧱')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'shooter3d' && (
+                <SpaceShooter3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.shooter3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('shooter3d', {
+                      gameTitle: 'Bắn Thiên Thạch 3D',
+                      gameIcon: '🚀',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('shooter3d', 'Bắn Thiên Thạch 3D', sc, '🚀')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'pong3d' && (
+                <Pong3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.pong3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('pong3d', {
+                      gameTitle: 'Bóng Bàn Neon 3D',
+                      gameIcon: '🏓',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('pong3d', 'Bóng Bàn Neon 3D', sc, '🏓')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'memory3d' && (
+                <Memory3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.memory3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('memory3d', {
+                      gameTitle: 'Lật Thẻ Trí Nhớ 3D',
+                      gameIcon: '🧊',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      completed: meta?.completed,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('memory3d', 'Lật Thẻ Trí Nhớ 3D', sc, '🧊')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'tetris3d' && (
+                <Tetris3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.tetris3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('tetris3d', {
+                      gameTitle: 'Xếp Gạch 3D',
+                      gameIcon: '🧩',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('tetris3d', 'Xếp Gạch 3D', sc, '🧩')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'penalty3d' && (
+                <Penalty3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.penalty3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('penalty3d', {
+                      gameTitle: 'Sút Phạt 3D',
+                      gameIcon: '⚽',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('penalty3d', 'Sút Phạt 3D', sc, '⚽')}
+                />
+              )}
+              {activePlay.kind === 'custom' && (
+                <CustomGameRunner
+                  game={activePlay.game}
+                  profile={profile}
+                  socket={socket}
+                  savedCheckpoint={progress.games?.[activePlay.game.id]?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress(activePlay.game.id, {
+                      gameTitle: activePlay.game.title,
+                      gameIcon: activePlay.game.icon,
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      completed: meta?.completed,
+                      score: meta?.score,
+                      addXp: meta?.completed ? 75 : 0,
+                    })
+                  }
+                  onSubmitScore={(sc) =>
+                    handleSubmitScore(
+                      activePlay.game.id,
+                      activePlay.game.title,
+                      sc,
+                      activePlay.game.icon
+                    )
+                  }
+                />
+              )}
+            </Suspense>
           </div>
         </div>
       )}
 
-      {/* Toast Notification (positioned cleanly above bottom nav, never blocks clicks!) */}
       {toast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none px-4 py-2 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-200 shadow-2xl max-w-[90vw] text-center whitespace-nowrap overflow-hidden text-ellipsis">
           {toast}
         </div>
       )}
 
-      {/* Native-Style Android Bottom Navigation Bar (hidden during fullscreen solo gameplay!) */}
-      {!activePlay && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 pointer-events-none safe-bottom">
-          <div className="pointer-events-auto max-w-xl mx-auto md:mb-2 bg-[#0B0F1E]/95 backdrop-blur-xl border-t md:border md:rounded-2xl border-slate-800/90 shadow-2xl grid grid-cols-5 px-1 pt-1.5 pb-1">
+      {!activePlay && activeRoom?.status !== 'playing' && activeRoom?.status !== 'finished' && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 safe-bottom bg-[#0B0F1E]/95 backdrop-blur-xl border-t border-slate-800/90 md:bg-transparent md:backdrop-blur-none md:border-t-0">
+          <div className="max-w-xl mx-auto md:mb-2 md:bg-[#0B0F1E]/95 md:backdrop-blur-xl md:border md:rounded-2xl md:border-slate-800/90 md:shadow-2xl grid grid-cols-5 px-1 pt-1.5 pb-1">
             {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
               const active = tab === key;
               const showDot = key === 'rooms' && Boolean(activeRoom);
