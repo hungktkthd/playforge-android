@@ -171,6 +171,118 @@ export const QUIZ_BANK = [
     options: ['Singapore', 'Dubai', 'Thượng Hải', 'New York'],
     answer: 1,
     category: 'Địa lý'
+  },
+  {
+    id: 'q25',
+    question: 'Trong cờ vua, quân cờ nào có thể di chuyển theo đường chéo bất kỳ số ô nào?',
+    options: ['Quân Xe', 'Quân Mã', 'Quân Tượng', 'Quân Tốt'],
+    answer: 2,
+    category: 'Game'
+  },
+  {
+    id: 'q26',
+    question: 'Đơn vị cơ bản để đo tần số quét của màn hình điện thoại gaming là gì?',
+    options: ['Watt (W)', 'Hertz (Hz)', 'Volt (V)', 'Lumen (lm)'],
+    answer: 1,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q27',
+    question: 'Con sông nào dài nhất chảy qua lãnh thổ Việt Nam?',
+    options: ['Sông Hồng', 'Sông Đồng Nai', 'Sông Mê Kông', 'Sông Đà'],
+    answer: 2,
+    category: 'Địa lý'
+  },
+  {
+    id: 'q28',
+    question: 'Nước tinh khiết sôi ở bao nhiêu độ C tại áp suất khí quyển tiêu chuẩn?',
+    options: ['90°C', '100°C', '110°C', '120°C'],
+    answer: 1,
+    category: 'Khoa học'
+  },
+  {
+    id: 'q29',
+    question: 'Trong bóng rổ, một cú ném xa ngoài vạch 3 điểm thành công được cộng bao nhiêu điểm?',
+    options: ['1 điểm', '2 điểm', '3 điểm', '4 điểm'],
+    answer: 2,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q30',
+    question: 'Hành tinh nào nằm gần Mặt Trời nhất trong Hệ Mặt Trời?',
+    options: ['Sao Thủy', 'Sao Kim', 'Sao Hỏa', 'Trái Đất'],
+    answer: 0,
+    category: 'Vũ trụ'
+  },
+  {
+    id: 'q31',
+    question: 'Môn thể thao nào còn được mệnh danh là "Môn thể thao vua"?',
+    options: ['Bóng rổ', 'Bóng đá', 'Cầu lông', 'Bơi lội'],
+    answer: 1,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q32',
+    question: 'Trong bowling chuẩn, một ván đấu đầy đủ gồm bao nhiêu lượt (frame)?',
+    options: ['6 lượt', '8 lượt', '10 lượt', '12 lượt'],
+    answer: 2,
+    category: 'Thể thao'
+  },
+  {
+    id: 'q33',
+    question: 'Vịnh nào của Việt Nam được UNESCO công nhận là Di sản Thiên nhiên Thế giới nhiều lần?',
+    options: ['Vịnh Nha Trang', 'Vịnh Hạ Long', 'Vịnh Cam Ranh', 'Vịnh Vân Phong'],
+    answer: 1,
+    category: 'Địa lý'
+  },
+  {
+    id: 'q34',
+    question: 'Trong 2048, ô tiếp theo sau khi ghép hai ô 512 sẽ có giá trị là bao nhiêu?',
+    options: ['768', '1000', '1024', '2048'],
+    answer: 2,
+    category: 'Game'
+  },
+  {
+    id: 'q35',
+    question: 'Ngôn ngữ đánh dấu nào dùng để tạo cấu trúc cho mọi trang web HTML5?',
+    options: ['CSS', 'HTML', 'SQL', 'YAML'],
+    answer: 1,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q36',
+    question: 'Trái Đất mất khoảng bao lâu để quay hết một vòng quanh trục của nó?',
+    options: ['12 giờ', '24 giờ', '30 ngày', '365 ngày'],
+    answer: 1,
+    category: 'Vũ trụ'
+  },
+  {
+    id: 'q37',
+    question: 'Trong hóa học, công thức hóa học của nước là gì?',
+    options: ['CO2', 'H2O', 'O2', 'NaCl'],
+    answer: 1,
+    category: 'Khoa học'
+  },
+  {
+    id: 'q38',
+    question: 'Chiến dịch Hồ Chí Minh lịch sử kết thúc thắng lợi vào ngày nào?',
+    options: ['02/09/1945', '07/05/1954', '30/04/1975', '19/08/1945'],
+    answer: 2,
+    category: 'Lịch sử'
+  },
+  {
+    id: 'q39',
+    question: 'Hệ màu chuẩn dùng để pha trộn ánh sáng trên màn hình LED/AMOLED là gì?',
+    options: ['RGB (Đỏ - Lục - Lam)', 'CMYK', 'RYB', 'HSV'],
+    answer: 0,
+    category: 'Công nghệ'
+  },
+  {
+    id: 'q40',
+    question: 'Động vật nào được mệnh danh là "Chúa sơn lâm"?',
+    options: ['Báo đốm', 'Hổ', 'Gấu xám', 'Sói xám'],
+    answer: 1,
+    category: 'Đời sống'
   }
 ];
 

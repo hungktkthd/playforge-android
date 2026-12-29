@@ -251,7 +251,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     } catch {
       setWebglFailed(true);
       setViewMode('2d');
@@ -477,9 +477,26 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
       heroGeo.dispose();
       heroMat.dispose();
       if (renderer) {
-        renderer.domElement.style.display = 'none';
-        renderer.dispose();
-        renderer.domElement.remove();
+        const ref = renderer;
+        try {
+          const gl = ref.getContext();
+          if (gl) {
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+          }
+        } catch {
+          // ignore
+        }
+        ref.domElement.style.visibility = 'hidden';
+        ref.domElement.style.display = 'none';
+        ref.domElement.remove();
+        window.setTimeout(() => {
+          try {
+            ref.dispose();
+          } catch {
+            // ignore
+          }
+        }, 160);
       }
     };
   }, [viewMode, webglFailed, mapData]);
@@ -596,7 +613,7 @@ export const MapGamePlayer: React.FC<MapGamePlayerProps> = ({
         }}
       >
         {viewMode === '3d' && !webglFailed ? (
-          <div ref={mount3DRef} className="w-full h-full" />
+          <div ref={mount3DRef} className="w-full h-full bg-[#070B14]" style={{ backgroundColor: '#070B14' }} />
         ) : (
           <canvas ref={canvasRef} width={450} height={330} className="w-full h-full block" />
         )}

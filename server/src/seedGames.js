@@ -554,5 +554,122 @@ goBtn.addEventListener('click', start);
 </script>
 </body>
 </html>`
+  },
+  {
+    id: 'custom-forest-maze',
+    title: 'Mê Cung Rừng Đêm 3D',
+    description: 'Khám phá mê cung rừng đêm 3D, thu thập toàn bộ xu vàng, né robot tuần tra & tiến vào cổng dịch chuyển!',
+    category: 'platformer',
+    type: 'map',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '🌲',
+    accent: '#10B981',
+    plays: 86,
+    likes: 29,
+    createdAt: '2026-12-29T04:00:00.000Z',
+    mapData: {
+      cols: 15,
+      rows: 11,
+      theme: 'forest',
+      mode: 'topdown',
+      grid: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 2, 0, 0, 4, 1, 0, 0, 0, 0, 4, 0, 0, 0, 1],
+        [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 4, 1, 6, 0, 0, 0, 0, 1],
+        [1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 4, 1],
+        [1, 4, 0, 0, 0, 5, 0, 0, 0, 0, 1, 0, 1, 0, 1],
+        [1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1],
+        [1, 0, 0, 6, 0, 0, 4, 0, 0, 0, 5, 0, 1, 0, 1],
+        [1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1],
+        [1, 4, 0, 0, 0, 0, 0, 4, 0, 0, 1, 0, 0, 3, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      ]
+    }
+  },
+  {
+    id: 'custom-star-catcher',
+    title: 'Hứng Sao Neon',
+    description: 'Kéo giỏ năng lượng hứng thật nhiều sao vàng rơi từ vũ trụ & né thiên thạch đỏ nguy hiểm!',
+    category: 'arcade',
+    type: 'code',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '⭐',
+    accent: '#FACC15',
+    plays: 74,
+    likes: 22,
+    createdAt: '2026-12-29T04:15:00.000Z',
+    code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #070B16; color: #fff; font-family: system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; pointer-events: none; font-size: 14px; }
+  #ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(7,11,22,.84); text-align: center; padding: 20px; }
+  button { margin-top: 16px; padding: 14px 30px; border: none; border-radius: 14px; font-weight: 900; font-size: 15px; background: linear-gradient(135deg,#FACC15,#F97316); color: #090B14; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="hud"><span>⭐ <b id="s">0</b> đ</span><span>❤️ <b id="l">3</b></span></div>
+<div id="ov">
+  <h1 style="color:#FACC15;font-size:26px">⭐ HỨNG SAO NEON</h1>
+  <p id="m" style="color:#cbd5e1;margin-top:8px">Kéo ngang để hứng sao vàng (+20đ) & né cầu lửa đỏ!</p>
+  <button id="b">BẮT ĐẦU</button>
+</div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const sEl = document.getElementById('s'), lEl = document.getElementById('l'), ov = document.getElementById('ov'), m = document.getElementById('m'), b = document.getElementById('b');
+let W = 360, H = 640, px = 180, score = 0, lives = 3, active = false, items = [], tick = 0;
+function rs() { W = innerWidth; H = innerHeight; c.width = W; c.height = H; px = Math.min(W - 40, Math.max(40, px)); }
+addEventListener('resize', rs); rs();
+addEventListener('pointermove', e => { if (active) px = Math.max(40, Math.min(W - 40, e.clientX)); });
+addEventListener('pointerdown', e => { if (active) px = Math.max(40, Math.min(W - 40, e.clientX)); });
+b.onclick = () => { score = 0; lives = 3; tick = 0; items = []; active = true; sEl.textContent = 0; lEl.textContent = 3; ov.style.display = 'none'; };
+(function loop() {
+  requestAnimationFrame(loop);
+  ctx.fillStyle = '#070B16'; ctx.fillRect(0, 0, W, H);
+  if (active) {
+    tick++;
+    if (tick % 24 === 0) {
+      const bad = Math.random() < 0.28;
+      items.push({ x: 20 + Math.random() * (W - 40), y: -20, vy: 3.2 + Math.min(3.5, tick / 400) + Math.random() * 1.4, bad });
+    }
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i]; it.y += it.vy;
+      if (it.y > H - 90 && it.y < H - 56 && Math.abs(it.x - px) < 42) {
+        if (it.bad) {
+          lives--; lEl.textContent = lives;
+          if (lives <= 0) {
+            active = false;
+            window.PlayForge?.submitScore(score);
+            m.textContent = 'Hết mạng! Bạn đạt ' + score + ' điểm.';
+            b.textContent = 'CHƠI LẠI'; ov.style.display = 'flex';
+          }
+        } else {
+          score += 20; sEl.textContent = score;
+          window.PlayForge?.reportLiveScore(score);
+        }
+        items.splice(i, 1); continue;
+      }
+      if (it.y > H + 24) items.splice(i, 1);
+    }
+  }
+  for (const it of items) {
+    ctx.fillStyle = it.bad ? '#F43F5E' : '#FACC15';
+    ctx.beginPath(); ctx.arc(it.x, it.y, it.bad ? 13 : 11, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(px - 38, H - 76, 76, 16);
+})();
+</script>
+</body>
+</html>`
   }
 ];

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { QUIZ_BANK } from '../src/quizBank.js';
 import { io } from '../../app/node_modules/socket.io-client/build/esm/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -125,6 +126,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const simon = await simonRes.json();
   assert.ok(simon.entries.length >= 1, 'simon3d leaderboard should be seeded');
   assert.equal(simon.entries[0].gameId, 'simon3d');
+});
+
+test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
+  assert.ok(QUIZ_BANK.length >= 40, `Expected >= 40 quiz questions, got ${QUIZ_BANK.length}`);
+  const res = await fetch(`${BASE_URL}/api/games`);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.ok(data.games.length >= 6, `Expected >= 6 seeded custom games, got ${data.games.length}`);
+  assert.ok(data.games.some((g) => g.id === 'custom-forest-maze'));
+  assert.ok(data.games.some((g) => g.id === 'custom-star-catcher'));
 });
 
 test('Custom games CRUD lifecycle works', async () => {

@@ -7,6 +7,7 @@ import {
   Flame,
   Globe,
   Heart,
+  HelpCircle,
   History,
   Map,
   Music,
@@ -29,6 +30,7 @@ import type {
 } from '../types';
 import { BUILTIN_GAMES } from '../lib/api';
 import { DailyMissionsCard, type DailyProgress } from './DailyMissionsCard';
+import { QuickGuideModal } from './QuickGuideModal';
 
 const Hero3DCanvas = lazy(() =>
   import('./Hero3DCanvas').then((m) => ({ default: m.Hero3DCanvas }))
@@ -102,6 +104,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [builtinCat, setBuiltinCat] = useState<'all' | 'fav' | 'action' | 'brain' | 'sports'>('all');
+  const [showGuide, setShowGuide] = useState(false);
 
   const filteredBuiltin = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -144,29 +147,29 @@ export const HubScreen: React.FC<HubScreenProps> = ({
   }, [customGames, query, filter]);
 
   return (
-    <div className="px-4 pt-3 pb-28 space-y-6 max-w-5xl mx-auto">
+    <div className="px-4 pt-3 pb-32 space-y-6 max-w-5xl mx-auto">
       {/* Top Account & Sound Strip */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onOpenProfileAuth}
-          className="flex items-center gap-2.5 min-w-0 text-left"
+          className="flex items-center gap-2 min-w-0 flex-1 text-left"
         >
           {profile.picture ? (
             <img
               src={profile.picture}
               alt={profile.name}
-              className="w-9 h-9 rounded-xl border border-cyan-400/50 object-cover shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-cyan-400/50 object-cover shrink-0"
             />
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-slate-900 border border-cyan-500/40 flex items-center justify-center text-lg shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900 border border-cyan-500/40 flex items-center justify-center text-base sm:text-lg shrink-0">
               {profile.avatar}
             </div>
           )}
-          <div className="min-w-0">
-            <div className="text-xs font-black text-white truncate flex items-center gap-1.5">
-              {profile.name}
-              <span className="px-1.5 py-0.5 rounded bg-violet-500/25 text-violet-200 text-[10px] font-black">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-black text-white flex items-center gap-1 min-w-0">
+              <span className="truncate">{profile.name}</span>
+              <span className="px-1.5 py-0.5 rounded bg-violet-500/25 text-violet-200 text-[9px] sm:text-[10px] font-black shrink-0 whitespace-nowrap">
                 Lv.{profile.level || 1}
               </span>
             </div>
@@ -178,10 +181,10 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                   <span className="text-cyan-300 shrink-0">• {(profile.xp || 0) % 250}/250 XP</span>
                 </>
               ) : (
-                <span>Khách • {(profile.xp || 0) % 250}/250 XP</span>
+                <span className="truncate">Khách • {(profile.xp || 0) % 250}/250 XP</span>
               )}
             </div>
-            <div className="w-28 h-1 mt-0.5 rounded-full bg-slate-800 overflow-hidden">
+            <div className="w-24 sm:w-28 h-1 mt-0.5 rounded-full bg-slate-800 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"
                 style={{ width: `${Math.min(100, Math.round((((profile.xp || 0) % 250) / 250) * 100))}%` }}
@@ -190,13 +193,23 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         </button>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowGuide(true)}
+            aria-label="Hướng dẫn nhanh"
+            title="Hướng dẫn nhanh"
+            className="touch-btn p-1.5 sm:p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-amber-300"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={onToggleBgm}
             aria-label={bgmEnabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
             title={bgmEnabled ? 'Tắt nhạc nền Synthwave' : 'Bật nhạc nền Synthwave'}
-            className={`touch-btn p-2 rounded-xl border ${
+            className={`touch-btn p-1.5 sm:p-2 rounded-xl border ${
               bgmEnabled
                 ? 'bg-violet-500/25 border-violet-400/70 text-violet-200'
                 : 'bg-slate-900/90 border-slate-700/80 text-slate-400'
@@ -208,9 +221,9 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           <button
             type="button"
             onClick={onToggleSfx}
-            aria-label={sfxMuted ? 'Bật âm thanh 3D' : 'Tắt âm thanh 3D'}
-            title={sfxMuted ? 'Bật âm thanh 3D' : 'Tắt âm thanh 3D'}
-            className="touch-btn p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-cyan-300"
+            aria-label={sfxMuted ? 'Bật hiệu ứng âm thanh (SFX)' : 'Tắt hiệu ứng âm thanh (SFX)'}
+            title={sfxMuted ? 'Bật hiệu ứng âm thanh (SFX)' : 'Tắt hiệu ứng âm thanh (SFX)'}
+            className="touch-btn p-1.5 sm:p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-cyan-300"
           >
             {sfxMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -219,7 +232,7 @@ export const HubScreen: React.FC<HubScreenProps> = ({
             <button
               type="button"
               onClick={onOpenProfileAuth}
-              className="touch-btn btn-3d shrink-0 px-3 py-2 rounded-xl bg-white text-slate-900 font-extrabold text-[11px] flex items-center gap-1.5"
+              className="touch-btn btn-3d shrink-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white text-slate-900 font-extrabold text-[10px] sm:text-[11px] flex items-center gap-1"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
@@ -642,6 +655,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
           </div>
         )}
       </section>
+
+      {showGuide && <QuickGuideModal onClose={() => setShowGuide(false)} />}
     </div>
   );
 };

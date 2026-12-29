@@ -306,7 +306,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
 
   return (
     <div
-      className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-4"
+      className="px-4 pt-3 pb-32 max-w-4xl mx-auto space-y-4"
       onPointerUp={() => setPainting(false)}
     >
       {/* Header */}

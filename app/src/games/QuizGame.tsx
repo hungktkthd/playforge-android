@@ -33,6 +33,16 @@ const SOLO_QUESTION_BANK = [
   { id: 'sq13', category: 'Khoa học', question: 'Ký hiệu hóa học "Au" đại diện cho nguyên tố nào?', options: ['Bạc', 'Vàng', 'Nhôm', 'Đồng'], answer: 1 },
   { id: 'sq14', category: 'Game', question: 'Trong game online 4G/Wi-Fi, ping thấp nghĩa là gì?', options: ['Lag nặng', 'Phản hồi nhanh & mượt', 'Mất kết nối', 'Tăng độ sáng'], answer: 1 },
   { id: 'sq15', category: 'Địa lý', question: 'Thủ đô của Nhật Bản là thành phố nào?', options: ['Osaka', 'Kyoto', 'Tokyo', 'Nagoya'], answer: 2 },
+  { id: 'sq16', category: 'Game', question: 'Trong 2048, ghép hai ô 512 sẽ tạo ra ô có giá trị bao nhiêu?', options: ['768', '1000', '1024', '2048'], answer: 2 },
+  { id: 'sq17', category: 'Thể thao', question: 'Trong bowling chuẩn, một ván đấu đầy đủ gồm bao nhiêu lượt (frame)?', options: ['6 lượt', '8 lượt', '10 lượt', '12 lượt'], answer: 2 },
+  { id: 'sq18', category: 'Công nghệ', question: 'Đơn vị cơ bản để đo tần số quét màn hình gaming là gì?', options: ['Watt (W)', 'Hertz (Hz)', 'Volt (V)', 'Lumen (lm)'], answer: 1 },
+  { id: 'sq19', category: 'Khoa học', question: 'Nước tinh khiết sôi ở bao nhiêu độ C tại áp suất chuẩn?', options: ['90°C', '100°C', '110°C', '120°C'], answer: 1 },
+  { id: 'sq20', category: 'Thể thao', question: 'Một cú ném bóng rổ ngoài vạch 3 điểm thành công được bao nhiêu điểm?', options: ['1 điểm', '2 điểm', '3 điểm', '4 điểm'], answer: 2 },
+  { id: 'sq21', category: 'Vũ trụ', question: 'Hành tinh nào nằm gần Mặt Trời nhất?', options: ['Sao Thủy', 'Sao Kim', 'Sao Hỏa', 'Trái Đất'], answer: 0 },
+  { id: 'sq22', category: 'Địa lý', question: 'Vịnh nào của Việt Nam nổi tiếng là Di sản Thiên nhiên Thế giới?', options: ['Vịnh Nha Trang', 'Vịnh Hạ Long', 'Vịnh Cam Ranh', 'Vịnh Vân Phong'], answer: 1 },
+  { id: 'sq23', category: 'Khoa học', question: 'Công thức hóa học của nước là gì?', options: ['CO2', 'H2O', 'O2', 'NaCl'], answer: 1 },
+  { id: 'sq24', category: 'Công nghệ', question: 'Hệ màu chuẩn của màn hình LED/AMOLED là gì?', options: ['RGB', 'CMYK', 'RYB', 'HSV'], answer: 0 },
+  { id: 'sq25', category: 'Lịch sử', question: 'Chiến dịch Hồ Chí Minh lịch sử toàn thắng vào ngày nào?', options: ['02/09/1945', '07/05/1954', '30/04/1975', '19/08/1945'], answer: 2 },
 ];
 
 const QuizStage3D: React.FC<{ mood: 'idle' | 'correct' | 'wrong' | 'win' }> = ({ mood }) => {
@@ -144,8 +154,8 @@ const QuizStage3D: React.FC<{ mood: 'idle' | 'correct' | 'wrong' | 'win' }> = ({
       ringMat2.dispose();
       if (renderer) {
         renderer.domElement.style.display = 'none';
-        renderer.dispose();
         renderer.domElement.remove();
+        renderer.dispose();
       }
     };
   }, []);

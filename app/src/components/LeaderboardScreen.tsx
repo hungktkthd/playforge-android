@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Share2, Trophy } from 'lucide-react';
+import { RefreshCw, Search, Share2, Trophy, X } from 'lucide-react';
 import type { CustomGame, LeaderboardEntry } from '../types';
 import { BUILTIN_GAMES, fetchLeaderboard } from '../lib/api';
 
@@ -15,6 +15,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   onNotify,
 }) => {
   const [selectedGame, setSelectedGame] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,11 +41,20 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
     ...customGames.map((g) => ({ id: g.id, label: `${g.icon} ${g.title}` })),
   ];
 
-  const top3 = entries.slice(0, 3);
-  const rest = entries.slice(3);
+  const q = searchQuery.trim().toLowerCase();
+  const visibleEntries = q
+    ? entries.filter(
+        (e) =>
+          e.playerName.toLowerCase().includes(q) ||
+          e.gameName.toLowerCase().includes(q)
+      )
+    : entries;
+
+  const top3 = visibleEntries.slice(0, 3);
+  const rest = visibleEntries.slice(3);
 
   return (
-    <div className="px-4 pt-3 pb-28 max-w-4xl mx-auto space-y-5">
+    <div className="px-4 pt-3 pb-32 max-w-4xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black text-white flex items-center gap-2">
@@ -77,6 +87,28 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
+      </div>
+
+      {/* Search Player / Game */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Tìm tên người chơi hoặc trò chơi..."
+          className="w-full pl-10 pr-10 py-2 rounded-2xl bg-slate-900/90 border border-slate-800 focus:border-amber-400/60 outline-none text-xs text-white placeholder:text-slate-500"
+        />
+        {searchQuery.trim() && (
+          <button
+            type="button"
+            aria-label="Xóa tìm kiếm bảng xếp hạng"
+            onClick={() => setSearchQuery('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg bg-slate-800 text-slate-300"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Filter Chips */}
@@ -131,9 +163,11 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
       {/* Remaining List */}
       <div className="space-y-2">
-        {entries.length === 0 && !loading && (
+        {visibleEntries.length === 0 && !loading && (
           <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400">
-            Chưa có kỷ lục nào cho trò chơi này. Hãy chơi để ghi danh đầu tiên!
+            {q
+              ? `Không tìm thấy kỷ lục nào khớp "${searchQuery.trim()}".`
+              : 'Chưa có kỷ lục nào cho trò chơi này. Hãy chơi để ghi danh đầu tiên!'}
           </div>
         )}
         {rest.map((item, idx) => (

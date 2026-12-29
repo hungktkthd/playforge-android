@@ -119,6 +119,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [showOAuthGuide, setShowOAuthGuide] = useState(false);
   const [showAllBadges, setShowAllBadges] = useState(true);
+  const [savedFilter, setSavedFilter] = useState<'all' | 'active'>('all');
   const [gmailInput, setGmailInput] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -131,6 +132,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const savedGames = Object.values(progress.games || {}).sort((a, b) =>
     String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
   );
+  const activeSavedGames = savedGames.filter((g) => Boolean(g.checkpoint));
+  const displayedSavedGames = savedFilter === 'active' ? activeSavedGames : savedGames;
   const computedTotalPlays = Math.max(
     profile.totalPlays || 0,
     progress.history?.length || 0,
@@ -232,7 +235,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   };
 
   return (
-    <div className="px-4 pt-3 pb-28 max-w-2xl mx-auto space-y-5">
+    <div className="px-4 pt-3 pb-32 max-w-2xl mx-auto space-y-5">
       <h1 className="text-xl font-black text-white">Tài Khoản Google & Lưu Tiến Trình</h1>
 
       {/* Google Sign-In / Signed-In Cloud Account Card */}
@@ -528,13 +531,42 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           />
         </div>
 
-        {savedGames.length === 0 ? (
+        {savedGames.length > 0 && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setSavedFilter('all')}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                savedFilter === 'all'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              Tất cả ({savedGames.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSavedFilter('active')}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                savedFilter === 'active'
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-slate-900 border-slate-800 text-slate-400'
+              }`}
+            >
+              Đang chơi dở ({activeSavedGames.length})
+            </button>
+          </div>
+        )}
+
+        {displayedSavedGames.length === 0 ? (
           <p className="text-xs text-slate-400">
-            Chưa có tiến trình nào được lưu. Khi bạn đánh Cờ Caro, chơi Rắn, trả lời Đố Vui hoặc đi Map tự tạo, tiến trình sẽ tự động lưu lại tại đây!
+            {savedFilter === 'active'
+              ? 'Hiện chưa có ván nào tạm dừng dở. Khi chơi game 3D, bấm Tạm dừng để lưu vị trí tại đây!'
+              : 'Chưa có tiến trình nào được lưu. Khi bạn đánh Cờ Caro, chơi Rắn, trả lời Đố Vui hoặc đi Map tự tạo, tiến trình sẽ tự động lưu lại tại đây!'}
           </p>
         ) : (
           <div className="space-y-2">
-            {savedGames.map((entry) => (
+            {displayedSavedGames.map((entry) => (
               <div
                 key={entry.gameId}
                 className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-900/90 border border-slate-800"

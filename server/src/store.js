@@ -33,7 +33,9 @@ const DEFAULT_LEADERBOARD = [
   { id: 'lb-22', gameId: 'mine3d', gameName: 'Dò Mìn 3D Neon', playerName: 'MinePro', avatar: '💣', score: 640, date: '2026-12-29T04:00:00.000Z' },
   { id: 'lb-23', gameId: 'target3d', gameName: 'Bắn Bia Phản Xạ 3D', playerName: 'SniperVN', avatar: '🎯', score: 880, date: '2026-12-29T04:30:00.000Z' },
   { id: 'lb-24', gameId: 'game2048', gameName: '2048 Neon 3D', playerName: 'Cube2048', avatar: '🔢', score: 2048, date: '2026-12-29T05:00:00.000Z' },
-  { id: 'lb-25', gameId: 'simon3d', gameName: 'Nhớ Chuỗi Ánh Sáng 3D', playerName: 'FlashMind', avatar: '⚡', score: 650, date: '2026-12-29T05:30:00.000Z' }
+  { id: 'lb-25', gameId: 'simon3d', gameName: 'Nhớ Chuỗi Ánh Sáng 3D', playerName: 'FlashMind', avatar: '⚡', score: 650, date: '2026-12-29T05:30:00.000Z' },
+  { id: 'lb-26', gameId: 'custom-forest-maze', gameName: 'Mê Cung Rừng Đêm 3D', playerName: 'ForestNinja', avatar: '🌲', score: 880, date: '2026-12-29T05:45:00.000Z' },
+  { id: 'lb-27', gameId: 'custom-star-catcher', gameName: 'Hứng Sao Neon', playerName: 'StarCatcher', avatar: '⭐', score: 760, date: '2026-12-29T06:00:00.000Z' }
 ];
 
 function ensureStore() {
@@ -57,8 +59,14 @@ function ensureStore() {
     if (!Array.isArray(parsed.leaderboard)) parsed.leaderboard = DEFAULT_LEADERBOARD;
     if (!parsed.users || typeof parsed.users !== 'object') parsed.users = {};
     if (!parsed.progress || typeof parsed.progress !== 'object') parsed.progress = {};
-    // Backfill any newly added default leaderboard game seeds if absent
+    // Backfill any newly added default leaderboard game seeds or seeded custom games if absent
     let backfilled = false;
+    for (const seedGame of SEED_CUSTOM_GAMES) {
+      if (!parsed.customGames.some((g) => g.id === seedGame.id)) {
+        parsed.customGames.push(seedGame);
+        backfilled = true;
+      }
+    }
     for (const seed of DEFAULT_LEADERBOARD) {
       if (!parsed.leaderboard.some((r) => r.gameId === seed.gameId)) {
         parsed.leaderboard.push(seed);
