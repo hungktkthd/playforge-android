@@ -1,7 +1,7 @@
 {
-  "name": "PlayForge — Kho Game Online Tự Tạo",
-  "short_name": "PlayForge",
-  "description": "Chơi mọi game online multiplayer & tự tạo mini-game chia sẻ trên Android",
+  "name": "PlayForge 3D — 40 Game 3D Online & Game Studio",
+  "short_name": "PlayForge 3D",
+  "description": "Kho 40 game 3D WebGL online (46 trò chơi gồm game tự tạo), Game Studio 3D, phòng đấu trực tuyến 4G/5G/Wi-Fi & lưu tiến trình Google Cloud",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

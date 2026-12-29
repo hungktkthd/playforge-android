@@ -223,6 +223,16 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const lights = await lightsRes.json();
   assert.ok(lights.entries.length >= 1, 'lights3d leaderboard should be seeded');
   assert.equal(lights.entries[0].gameId, 'lights3d');
+
+  const blockfitRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=blockfit3d`);
+  const blockfit = await blockfitRes.json();
+  assert.ok(blockfit.entries.length >= 1, 'blockfit3d leaderboard should be seeded');
+  assert.equal(blockfit.entries[0].gameId, 'blockfit3d');
+
+  const curlingRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=curling3d`);
+  const curling = await curlingRes.json();
+  assert.ok(curling.entries.length >= 1, 'curling3d leaderboard should be seeded');
+  assert.equal(curling.entries[0].gameId, 'curling3d');
 });
 
 test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
@@ -654,6 +664,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(lightsProg.status, 200);
   const lightsData = await lightsProg.json();
   assert.ok(lightsData.user.badges.includes('💡 Bậc Thầy Ma Trận 3D'));
+
+  const blockfitProg = await fetch(`${BASE_URL}/api/progress/blockfit3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Xếp Khối Neon 3D',
+      gameIcon: '🔷',
+      score: 340,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(blockfitProg.status, 200);
+  const blockfitData = await blockfitProg.json();
+  assert.ok(blockfitData.user.badges.includes('🔷 Kiến Tạo Khối 3D'));
+
+  const curlingProg = await fetch(`${BASE_URL}/api/progress/curling3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Đẩy Đá Băng 3D',
+      gameIcon: '🥌',
+      score: 320,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(curlingProg.status, 200);
+  const curlingData = await curlingProg.json();
+  assert.ok(curlingData.user.badges.includes('🥌 Cao Thủ Đẩy Đá 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

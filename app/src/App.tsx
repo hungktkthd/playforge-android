@@ -198,6 +198,12 @@ const Pinball3DGame = lazy(() =>
 const Lights3DGame = lazy(() =>
   import('./games/Lights3DGame').then((m) => ({ default: m.Lights3DGame }))
 );
+const BlockFit3DGame = lazy(() =>
+  import('./games/BlockFit3DGame').then((m) => ({ default: m.BlockFit3DGame }))
+);
+const Curling3DGame = lazy(() =>
+  import('./games/Curling3DGame').then((m) => ({ default: m.Curling3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -262,6 +268,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'connect4_3d',
   'pinball3d',
   'lights3d',
+  'blockfit3d',
+  'curling3d',
 ]);
 
 export default function App() {
@@ -1958,6 +1966,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('lights3d', 'Tắt Đèn Ma Trận 3D', sc, '💡')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'blockfit3d' && (
+                <BlockFit3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.blockfit3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('blockfit3d', {
+                      gameTitle: 'Xếp Khối Neon 3D',
+                      gameIcon: '🔷',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('blockfit3d', 'Xếp Khối Neon 3D', sc, '🔷')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'curling3d' && (
+                <Curling3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.curling3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('curling3d', {
+                      gameTitle: 'Đẩy Đá Băng 3D',
+                      gameIcon: '🥌',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('curling3d', 'Đẩy Đá Băng 3D', sc, '🥌')}
                 />
               )}
               {activePlay.kind === 'custom' && (

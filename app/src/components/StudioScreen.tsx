@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Code2,
   Eye,
   Globe,
+  Loader2,
   Map,
   Redo2,
   Rocket,
@@ -14,8 +15,13 @@ import {
 import type { Socket } from 'socket.io-client';
 import type { CustomGame, MapData, PlayerProfile } from '../types';
 import { HTML5_TEMPLATES } from '../lib/api';
-import { MapGamePlayer } from '../games/MapGamePlayer';
-import { CustomGameRunner } from '../games/CustomGameRunner';
+
+const MapGamePlayer = lazy(() =>
+  import('../games/MapGamePlayer').then((m) => ({ default: m.MapGamePlayer }))
+);
+const CustomGameRunner = lazy(() =>
+  import('../games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
+);
 
 interface StudioScreenProps {
   profile: PlayerProfile;
@@ -41,6 +47,41 @@ const TILE_PALETTE = [
 
 const ICON_CHOICES = ['🎮', '🚀', '🌋', '⚡', '☄️', '💎', '👾', '🧱', '🏆', '🐉'];
 const ACCENT_CHOICES = ['#00F0FF', '#A855F7', '#22C55E', '#F59E0B', '#F43F5E'];
+
+function hasValidMapPath(grid: number[][]): boolean {
+  let start: [number, number] | null = null;
+  let exit: [number, number] | null = null;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r]?.[c] === 2) start = [r, c];
+      if (grid[r]?.[c] === 3) exit = [r, c];
+    }
+  }
+  if (!start || !exit) return false;
+  const seen = new Set<string>([`${start[0]}:${start[1]}`]);
+  const q: [number, number][] = [start];
+  const dirs: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  while (q.length > 0) {
+    const [r, c] = q.shift()!;
+    if (r === exit[0] && c === exit[1]) return true;
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr;
+      const nc = c + dc;
+      const k = `${nr}:${nc}`;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || seen.has(k)) continue;
+      const v = grid[nr]?.[nc];
+      if (v === 1 || v === 5) continue; // wall or lava blocks path
+      seen.add(k);
+      q.push([nr, nc]);
+    }
+  }
+  return false;
+}
 
 function makeDefaultGrid(): number[][] {
   const g: number[][] = Array.from({ length: ROWS }, (_, r) =>
@@ -207,6 +248,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       onNotify('Bản đồ cần có ít nhất 1 Cổng đích 🟣!');
       return false;
     }
+    if (!hasValidMapPath(grid)) {
+      onNotify('Bản đồ không có lối đi nối từ Xuất phát 🔵 đến Cổng đích 🟣!');
+      return false;
+    }
     return true;
   };
 
@@ -301,6 +346,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       else if (v === 6) botCount++;
     }
   }
+  const pathReachable = spawnOk && exitOk ? hasValidMapPath(grid) : false;
 
   const handlePublish = async () => {
     if (!title.trim()) {
@@ -616,8 +662,20 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
             <span className="text-slate-300">
               🪙 {coinCount} xu • 🤖 {botCount} robot
             </span>
-            <span className={spawnOk && exitOk ? 'text-emerald-300' : 'text-rose-400'}>
-              {spawnOk && exitOk ? '✅ Map hợp lệ (đủ 🔵 & 🟣)' : '⚠️ Thiếu điểm Xuất phát / Đích'}
+            <span
+              className={
+                !spawnOk || !exitOk
+                  ? 'text-rose-400'
+                  : pathReachable
+                  ? 'text-emerald-300'
+                  : 'text-amber-300'
+              }
+            >
+              {!spawnOk || !exitOk
+                ? '⚠️ Thiếu điểm Xuất phát / Đích'
+                : pathReachable
+                ? '✅ Map hợp lệ & có lối đi'
+                : '⚠️ Bị chặn lối đi từ 🔵 đến 🟣'}
             </span>
           </div>
           <p className="text-[11px] text-slate-400">
@@ -667,6 +725,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
               <br />• <code>window.PlayForge.submitScore(score)</code> — Lưu lên Bảng Xếp Hạng Online
               <br />• <code>window.PlayForge.reportLiveScore(score)</code> — Đồng bộ điểm Đua Phòng trực tiếp
               <br />• <code>window.PlayForge.sendEvent(data)</code> / <code>onEvent(cb)</code> — Gửi nhận dữ liệu Realtime trong phòng
+              <br />• <code>window.PlayForge.getGameInfo()</code> — Lấy thông tin game & hồ sơ người chơi
             </div>
           </div>
         </div>
@@ -730,19 +789,28 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
             </button>
           </div>
           <div className="flex-1 overflow-hidden">
-            {mode === 'map' ? (
-              <MapGamePlayer
-                title={title || 'Bản chạy thử'}
-                mapData={{ cols: COLS, rows: ROWS, theme: mapTheme, mode: 'topdown', grid }}
-              />
-            ) : (
-              <CustomGameRunner
-                game={buildPreviewGame()}
-                profile={profile}
-                socket={socket}
-                onSubmitScore={(sc) => onNotify(`Chạy thử thành công! SDK nhận được điểm: ${sc}`)}
-              />
-            )}
+            <Suspense
+              fallback={
+                <div className="flex flex-col items-center justify-center h-64 gap-3 text-cyan-300">
+                  <Loader2 className="w-7 h-7 animate-spin" />
+                  <span className="text-xs font-bold">Đang tải trình chạy thử 3D...</span>
+                </div>
+              }
+            >
+              {mode === 'map' ? (
+                <MapGamePlayer
+                  title={title || 'Bản chạy thử'}
+                  mapData={{ cols: COLS, rows: ROWS, theme: mapTheme, mode: 'topdown', grid }}
+                />
+              ) : (
+                <CustomGameRunner
+                  game={buildPreviewGame()}
+                  profile={profile}
+                  socket={socket}
+                  onSubmitScore={(sc) => onNotify(`Chạy thử thành công! SDK nhận được điểm: ${sc}`)}
+                />
+              )}
+            </Suspense>
           </div>
         </div>
       )}

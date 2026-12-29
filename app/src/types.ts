@@ -103,7 +103,9 @@ export interface BuiltinGame {
     | 'hockey3d'
     | 'connect4_3d'
     | 'pinball3d'
-    | 'lights3d';
+    | 'lights3d'
+    | 'blockfit3d'
+    | 'curling3d';
   title: string;
   subtitle: string;
   description: string;
