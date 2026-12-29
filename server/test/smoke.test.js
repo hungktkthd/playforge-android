@@ -79,7 +79,7 @@ test('GET /api/health returns ok and metadata', async () => {
   assert.equal(statsRes.status, 200);
   const stats = await statsRes.json();
   assert.equal(stats.ok, true);
-  assert.ok(stats.customGamesCount >= 6);
+  assert.ok(stats.customGamesCount >= 8);
   assert.ok(stats.leaderboardCount >= 30);
 });
 
@@ -233,16 +233,28 @@ test('Leaderboard seeds include bowling3d and whack3d', async () => {
   const curling = await curlingRes.json();
   assert.ok(curling.entries.length >= 1, 'curling3d leaderboard should be seeded');
   assert.equal(curling.entries[0].gameId, 'curling3d');
+
+  const heliRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=heli3d`);
+  const heli = await heliRes.json();
+  assert.ok(heli.entries.length >= 1, 'heli3d leaderboard should be seeded');
+  assert.equal(heli.entries[0].gameId, 'heli3d');
+
+  const checkersRes = await fetch(`${BASE_URL}/api/leaderboard?gameId=checkers3d`);
+  const checkers = await checkersRes.json();
+  assert.ok(checkers.entries.length >= 1, 'checkers3d leaderboard should be seeded');
+  assert.equal(checkers.entries[0].gameId, 'checkers3d');
 });
 
-test('Quiz bank has >= 40 questions and custom games seed >= 6 items', async () => {
+test('Quiz bank has >= 40 questions and custom games seed >= 8 items', async () => {
   assert.ok(QUIZ_BANK.length >= 40, `Expected >= 40 quiz questions, got ${QUIZ_BANK.length}`);
   const res = await fetch(`${BASE_URL}/api/games`);
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.ok(data.games.length >= 6, `Expected >= 6 seeded custom games, got ${data.games.length}`);
+  assert.ok(data.games.length >= 8, `Expected >= 8 seeded custom games, got ${data.games.length}`);
   assert.ok(data.games.some((g) => g.id === 'custom-forest-maze'));
   assert.ok(data.games.some((g) => g.id === 'custom-star-catcher'));
+  assert.ok(data.games.some((g) => g.id === 'custom-cyber-citadel'));
+  assert.ok(data.games.some((g) => g.id === 'custom-neon-dodger'));
 });
 
 test('Custom games CRUD lifecycle works', async () => {
@@ -694,6 +706,36 @@ test('Quick Gmail Auth, progress badge unlock & merge work', async () => {
   assert.equal(curlingProg.status, 200);
   const curlingData = await curlingProg.json();
   assert.ok(curlingData.user.badges.includes('🥌 Cao Thủ Đẩy Đá 3D'));
+
+  const heliProg = await fetch(`${BASE_URL}/api/progress/heli3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Trực Thăng Hầm Neon 3D',
+      gameIcon: '🚁',
+      score: 290,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(heliProg.status, 200);
+  const heliData = await heliProg.json();
+  assert.ok(heliData.user.badges.includes('🚁 Phi Công Hầm Neon 3D'));
+
+  const checkersProg = await fetch(`${BASE_URL}/api/progress/checkers3d`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      gameTitle: 'Cờ Đam Neon 3D',
+      gameIcon: '♟️',
+      score: 300,
+      incrementPlay: true,
+      addXp: 35,
+    }),
+  });
+  assert.equal(checkersProg.status, 200);
+  const checkersData = await checkersProg.json();
+  assert.ok(checkersData.user.badges.includes('♟️ Kiện Tướng Cờ Đam 3D'));
 });
 
 test('Socket.io lobby chat, quick match, change game & Caro move work', async () => {

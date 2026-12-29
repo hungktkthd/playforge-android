@@ -671,5 +671,121 @@ b.onclick = () => { score = 0; lives = 3; tick = 0; items = []; active = true; s
 </script>
 </body>
 </html>`
+  },
+  {
+    id: 'custom-cyber-citadel',
+    title: 'Thành Trì Cyber 3D',
+    description: 'Bản đồ 3D Neon vượt tường thành, né dung nham & robot tuần tra để gom 7 xu vàng tới cổng đích!',
+    category: 'platformer',
+    type: 'map',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '🏰',
+    accent: '#00F0FF',
+    plays: 64,
+    likes: 19,
+    createdAt: '2026-12-29T09:00:00.000Z',
+    mapData: {
+      cols: 15,
+      rows: 11,
+      theme: 'cyber',
+      mode: 'topdown',
+      grid: [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 2, 0, 0, 4, 0, 1, 0, 4, 0, 0, 0, 4, 0, 1],
+        [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1],
+        [1, 0, 0, 0, 0, 6, 0, 0, 0, 4, 0, 0, 1, 0, 1],
+        [1, 1, 1, 0, 1, 1, 0, 5, 1, 1, 0, 0, 0, 4, 1],
+        [1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 1],
+        [1, 0, 1, 1, 5, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 0, 1, 0, 1, 4, 1, 1, 5, 1, 1, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      ]
+    }
+  },
+  {
+    id: 'custom-neon-dodger',
+    title: 'Né Laser Siêu Tốc',
+    description: 'Di chuyển phi thuyền mini né tường laser đỏ & ăn lõi năng lượng xanh để leo Top bảng xếp hạng!',
+    category: 'arcade',
+    type: 'code',
+    author: 'PlayForge Studio',
+    authorId: 'system-studio',
+    icon: '⚡',
+    accent: '#A855F7',
+    plays: 52,
+    likes: 17,
+    createdAt: '2026-12-29T09:15:00.000Z',
+    code: `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #070B16; color: #fff; font-family: system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; font-weight: 800; pointer-events: none; font-size: 14px; }
+  #ov { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(7,11,22,.82); text-align: center; padding: 20px; }
+  button { margin-top: 16px; padding: 14px 30px; border: none; border-radius: 14px; font-weight: 900; font-size: 15px; background: linear-gradient(135deg,#00F0FF,#A855F7); color: #090B14; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="hud"><span>⚡ <b id="s">0</b> đ</span><span id="p">Player</span></div>
+<div id="ov">
+  <h1 style="color:#00F0FF;font-size:26px">⚡ NÉ LASER SIÊU TỐC</h1>
+  <p id="m" style="color:#cbd5e1;margin-top:8px">Kéo ngón tay né tia laser đỏ càng lâu điểm càng cao!</p>
+  <button id="b">BẮT ĐẦU</button>
+</div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const sEl = document.getElementById('s'), pEl = document.getElementById('p'), ov = document.getElementById('ov'), m = document.getElementById('m'), b = document.getElementById('b');
+if (window.PlayForge && window.PlayForge.getGameInfo) {
+  window.PlayForge.getGameInfo().then(info => { if (info && info.playerName) pEl.textContent = info.playerName; }).catch(() => {});
+}
+let W = 360, H = 640, px = 180, py = 460, score = 0, active = false, lasers = [], tick = 0;
+function rs() { W = innerWidth; H = innerHeight; c.width = W; c.height = H; py = H - 110; px = Math.min(W - 24, Math.max(24, px)); }
+addEventListener('resize', rs); rs();
+addEventListener('pointermove', e => { if (active) px = Math.max(20, Math.min(W - 20, e.clientX)); });
+addEventListener('pointerdown', e => { if (active) px = Math.max(20, Math.min(W - 20, e.clientX)); });
+b.onclick = () => { score = 0; tick = 0; lasers = []; active = true; sEl.textContent = 0; ov.style.display = 'none'; };
+(function loop() {
+  requestAnimationFrame(loop);
+  ctx.fillStyle = '#070B16'; ctx.fillRect(0, 0, W, H);
+  if (active) {
+    tick++;
+    if (tick % 18 === 0) {
+      score += 10; sEl.textContent = score;
+      window.PlayForge?.reportLiveScore(score);
+    }
+    if (tick % 34 === 0) {
+      const gapX = 50 + Math.random() * Math.max(60, W - 180);
+      lasers.push({ y: -18, gapX, gapW: Math.max(88, 128 - Math.min(34, score / 40)), spd: 3.4 + Math.min(3.8, score / 280) });
+    }
+    for (let i = lasers.length - 1; i >= 0; i--) {
+      const l = lasers[i]; l.y += l.spd;
+      if (Math.abs(l.y - py) < 16 && (px < l.gapX + 12 || px > l.gapX + l.gapW - 12)) {
+        active = false;
+        window.PlayForge?.submitScore(score);
+        m.textContent = 'Trúng laser! Điểm của bạn: ' + score + ' đ.';
+        b.textContent = 'CHƠI LẠI'; ov.style.display = 'flex';
+      }
+      if (l.y > H + 24) lasers.splice(i, 1);
+    }
+  }
+  ctx.fillStyle = '#F43F5E';
+  for (const l of lasers) {
+    ctx.fillRect(0, l.y, l.gapX, 12);
+    ctx.fillRect(l.gapX + l.gapW, l.y, W - (l.gapX + l.gapW), 12);
+  }
+  ctx.fillStyle = '#00F0FF';
+  ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
+})();
+</script>
+</body>
+</html>`
   }
 ];

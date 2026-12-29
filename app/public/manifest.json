@@ -1,7 +1,7 @@
 {
-  "name": "PlayForge 3D — 40 Game 3D Online & Game Studio",
+  "name": "PlayForge 3D — 50 Game Online & Game Studio 3D",
   "short_name": "PlayForge 3D",
-  "description": "Kho 40 game 3D WebGL online (46 trò chơi gồm game tự tạo), Game Studio 3D, phòng đấu trực tuyến 4G/5G/Wi-Fi & lưu tiến trình Google Cloud",
+  "description": "Kho 50 trò chơi online (42 game 3D WebGL + 8 game tự tạo), Game Studio 3D, phòng đấu trực tuyến 4G/5G/Wi-Fi & lưu tiến trình Google Cloud",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

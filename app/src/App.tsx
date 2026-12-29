@@ -204,6 +204,12 @@ const BlockFit3DGame = lazy(() =>
 const Curling3DGame = lazy(() =>
   import('./games/Curling3DGame').then((m) => ({ default: m.Curling3DGame }))
 );
+const Heli3DGame = lazy(() =>
+  import('./games/Heli3DGame').then((m) => ({ default: m.Heli3DGame }))
+);
+const Checkers3DGame = lazy(() =>
+  import('./games/Checkers3DGame').then((m) => ({ default: m.Checkers3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -270,6 +276,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'lights3d',
   'blockfit3d',
   'curling3d',
+  'heli3d',
+  'checkers3d',
 ]);
 
 export default function App() {
@@ -1998,6 +2006,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('curling3d', 'Đẩy Đá Băng 3D', sc, '🥌')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'heli3d' && (
+                <Heli3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.heli3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('heli3d', {
+                      gameTitle: 'Trực Thăng Hầm Neon 3D',
+                      gameIcon: '🚁',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('heli3d', 'Trực Thăng Hầm Neon 3D', sc, '🚁')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'checkers3d' && (
+                <Checkers3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.checkers3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('checkers3d', {
+                      gameTitle: 'Cờ Đam Neon 3D',
+                      gameIcon: '♟️',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('checkers3d', 'Cờ Đam Neon 3D', sc, '♟️')}
                 />
               )}
               {activePlay.kind === 'custom' && (

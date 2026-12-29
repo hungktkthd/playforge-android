@@ -105,7 +105,9 @@ export interface BuiltinGame {
     | 'pinball3d'
     | 'lights3d'
     | 'blockfit3d'
-    | 'curling3d';
+    | 'curling3d'
+    | 'heli3d'
+    | 'checkers3d';
   title: string;
   subtitle: string;
   description: string;

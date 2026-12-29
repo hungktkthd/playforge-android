@@ -433,7 +433,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       <div className="grid grid-cols-3 gap-2">
         {[
           { key: 'map', label: 'Map Kéo-Thả', icon: Map },
-          { key: 'code', label: 'Code HTML5', icon: Code2 },
+          { key: 'code', label: 'Code HTML5 / 3D', icon: Code2 },
           { key: 'url', label: 'Nhúng Link', icon: Globe },
         ].map(({ key, label, icon: Icon }) => (
           <button

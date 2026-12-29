@@ -70,7 +70,9 @@ export const Curling3DGame: React.FC<Curling3DGameProps> = ({
   const powerRef = useRef(0.55);
   const powerDirRef = useRef(1);
   const sweepTimerRef = useRef(0);
-  const slideElapsedRef = useRef(0);
+  const slideStartedAtRef = useRef(0);
+  const settleTimeoutRef = useRef<number | null>(null);
+  const settleNowRef = useRef<() => void>(() => {});
   const autoNextTimerRef = useRef<number | null>(null);
 
   const setupEndRef = useRef<(end: number) => void>(() => {});
@@ -79,6 +81,7 @@ export const Curling3DGame: React.FC<Curling3DGameProps> = ({
   useEffect(
     () => () => {
       if (autoNextTimerRef.current) window.clearTimeout(autoNextTimerRef.current);
+      if (settleTimeoutRef.current) window.clearTimeout(settleTimeoutRef.current);
     },
     []
   );
@@ -309,13 +312,41 @@ export const Curling3DGame: React.FC<Curling3DGameProps> = ({
       currentStone.vz = -Math.cos(aimAngleRef.current) * spd;
       stonesLeftRef.current -= 1;
       setStonesLeft(stonesLeftRef.current);
-      slideElapsedRef.current = 0;
+      slideStartedAtRef.current = Date.now();
       phaseRef.current = 'sliding';
       setPhase('sliding');
       setBanner('🧹 Bấm QUÉT BĂNG để đá trượt xa hơn!');
+      if (settleTimeoutRef.current) window.clearTimeout(settleTimeoutRef.current);
+      settleTimeoutRef.current = window.setTimeout(() => {
+        if (phaseRef.current === 'sliding') settleNowRef.current();
+      }, 3800);
       sfx.click();
       triggerHaptic('light');
     };
+
+    const settleNow = () => {
+      if (phaseRef.current !== 'sliding') return;
+      if (settleTimeoutRef.current) {
+        window.clearTimeout(settleTimeoutRef.current);
+        settleTimeoutRef.current = null;
+      }
+      stones.forEach((s) => {
+        s.vx = 0;
+        s.vz = 0;
+      });
+      setSweeping(false);
+      sweepTimerRef.current = 0;
+      if (stonesLeftRef.current > 0) {
+        currentStone = spawnStone(0, LAUNCH_Z, true);
+        aimAngleRef.current = 0;
+        phaseRef.current = 'aim';
+        setPhase('aim');
+        setBanner(`🥌 Còn ${stonesLeftRef.current} viên đá — Ngắm & đẩy!`);
+      } else {
+        scoreEnd();
+      }
+    };
+    settleNowRef.current = settleNow;
 
     const scoreEnd = () => {
       let gained = 0;
@@ -395,7 +426,6 @@ export const Curling3DGame: React.FC<Curling3DGameProps> = ({
       }
 
       if (phaseRef.current === 'sliding') {
-        slideElapsedRef.current += dt;
         if (sweepTimerRef.current > 0) {
           sweepTimerRef.current -= dt;
           if (sweepTimerRef.current <= 0) setSweeping(false);
@@ -474,24 +504,10 @@ export const Curling3DGame: React.FC<Curling3DGameProps> = ({
         }
 
         const anyMoving =
-          slideElapsedRef.current < 4.5 &&
-          stones.some((s) => s.active && Math.hypot(s.vx, s.vz) > 0.18);
+          Date.now() - slideStartedAtRef.current < 3600 &&
+          stones.some((s) => s.active && Math.hypot(s.vx, s.vz) > 0.22);
         if (!anyMoving) {
-          stones.forEach((s) => {
-            s.vx = 0;
-            s.vz = 0;
-          });
-          setSweeping(false);
-          sweepTimerRef.current = 0;
-          if (stonesLeftRef.current > 0) {
-            currentStone = spawnStone(0, LAUNCH_Z, true);
-            aimAngleRef.current = 0;
-            phaseRef.current = 'aim';
-            setPhase('aim');
-            setBanner(`🥌 Còn ${stonesLeftRef.current} viên đá — Ngắm & đẩy!`);
-          } else {
-            scoreEnd();
-          }
+          settleNow();
         }
       }
 

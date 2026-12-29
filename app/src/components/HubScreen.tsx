@@ -548,8 +548,8 @@ export const HubScreen: React.FC<HubScreenProps> = ({
                       {game.icon}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <h3 className="font-black text-white text-base">{game.title}</h3>
+                      <div className="flex flex-nowrap items-start justify-between gap-1.5">
+                        <h3 className="font-black text-white text-base leading-snug min-w-0 flex-1">{game.title}</h3>
                         <button
                           type="button"
                           title={isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
