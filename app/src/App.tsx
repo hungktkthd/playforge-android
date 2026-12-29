@@ -132,6 +132,12 @@ const Flappy3DGame = lazy(() =>
 const Crossy3DGame = lazy(() =>
   import('./games/Crossy3DGame').then((m) => ({ default: m.Crossy3DGame }))
 );
+const Mine3DGame = lazy(() =>
+  import('./games/Mine3DGame').then((m) => ({ default: m.Mine3DGame }))
+);
+const Target3DGame = lazy(() =>
+  import('./games/Target3DGame').then((m) => ({ default: m.Target3DGame }))
+);
 const CustomGameRunner = lazy(() =>
   import('./games/CustomGameRunner').then((m) => ({ default: m.CustomGameRunner }))
 );
@@ -174,6 +180,8 @@ const FULLSCREEN_3D_IDS = new Set([
   'fruitslice3d',
   'flappy3d',
   'crossy3d',
+  'mine3d',
+  'target3d',
 ]);
 
 export default function App() {
@@ -340,6 +348,16 @@ export default function App() {
     const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Prevent background scrollbar from stealing width during fullscreen 3D games
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prev = document.body.style.overflow;
+    if (activePlay) document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [activePlay]);
 
   const completeAuthWithToken = useCallback(
     async (token: string, shouldMergeGuest = true) => {
@@ -1345,6 +1363,38 @@ export default function App() {
                     })
                   }
                   onSubmitScore={(sc) => handleSubmitScore('crossy3d', 'Vượt Đường 3D', sc, '🐸')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'mine3d' && (
+                <Mine3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.mine3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('mine3d', {
+                      gameTitle: 'Dò Mìn 3D Neon',
+                      gameIcon: '💣',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('mine3d', 'Dò Mìn 3D Neon', sc, '💣')}
+                />
+              )}
+              {activePlay.kind === 'builtin' && activePlay.game.id === 'target3d' && (
+                <Target3DGame
+                  profile={profile}
+                  savedCheckpoint={progress.games?.target3d?.checkpoint}
+                  onSaveCheckpoint={(cp, label, meta) =>
+                    recordProgress('target3d', {
+                      gameTitle: 'Bắn Bia Phản Xạ 3D',
+                      gameIcon: '🎯',
+                      checkpoint: cp,
+                      checkpointLabel: label,
+                      score: meta?.score,
+                    })
+                  }
+                  onSubmitScore={(sc) => handleSubmitScore('target3d', 'Bắn Bia Phản Xạ 3D', sc, '🎯')}
                 />
               )}
               {activePlay.kind === 'custom' && (

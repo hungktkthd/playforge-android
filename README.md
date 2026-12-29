@@ -1,51 +1,83 @@
-# 🎮 PlayForge — App Android Chơi All Game Online Tự Tạo
+# 🎮 PlayForge 3D — App Android Chơi All Game 3D Online Tự Tạo
 
-Ứng dụng Android đa năng (Capacitor + React + HTML5 Canvas + Node.js/Socket.io Realtime Server) tích hợp sẵn nhiều game online chơi chung và **PlayForge Game Studio** giúp bạn tự thiết kế, lập trình hoặc nhúng mọi game tự tạo và chia sẻ ngay trong cùng 1 app!
-
----
-
-## ✨ Tính năng nổi bật
-
-1. **Kho Game Online Có Sẵn (Realtime Multiplayer + Chơi Đơn)**:
-   - **⭕ Cờ Caro Online (Gomoku 15×15)**: Đấu 1v1 thời gian thực qua mã phòng 4 ký tự hoặc luyện tập cùng Bot AI thông minh.
-   - **🐍 Đấu Trường Rắn Neon**: Hỗ trợ 2–4 người chơi cùng lúc trong 1 đấu trường 20Hz Realtime, điều khiển vuốt màn hình hoặc cụm phím D-Pad Android, có chế độ chơi đơn leo top.
-   - **🧠 Đố Vui Tốc Độ (Quiz Arena)**: Tối đa 8 người/phòng, tính điểm thưởng theo tốc độ trả lời, bảng xếp hạng trực tiếp.
-2. **Kho Game Tự Tạo & Cộng Đồng** (có sẵn 4 game mẫu chơi ngay):
-   - *Cyber Flap Neon* (HTML5 Canvas), *Neon Brick Breaker*, *Đảo Dung Nham (Map Tự Tạo)*, *Tap Blitz 20 Giây*.
-   - **Đua điểm Online cho mọi game tự tạo**: Bấm nút **Đua** trên bất kỳ game tự tạo nào để mở phòng đua điểm 60 giây trực tiếp!
-3. **🛠️ PlayForge Game Studio (Tự tạo game ngay trên Android)**:
-   - **Map Kéo-Thả (Visual Builder)**: Vẽ lưới 15×11 đặt tường, xu vàng, dung nham, robot tuần tra, cổng đích → Chơi thử & đăng Online 1 chạm.
-   - **Code HTML5 / JS + PlayForge Online SDK**: Tự động tích hợp `window.PlayForge.submitScore()`, `reportLiveScore()`, `sendEvent()`, `onEvent()` cho game tự code.
-   - **Nhúng Link Game Web**: Gắn URL bất kỳ game HTML5 nào bạn tự host (Vercel, GitHub Pages, itch.io...) gom hết vào 1 app Android.
-4. **🏆 Bảng Xếp Hạng, Phòng Chơi & Hồ Sơ**:
-   - Tạo phòng Công khai / Riêng tư, mã mời 4 ký tự, chat trực tiếp trong phòng.
-   - Tùy chỉnh tên, Avatar và cấu hình địa chỉ IP Server LAN/Cloud ngay trong app.
+Ứng dụng Android & Web đa năng (Capacitor 7 + React + Three.js WebGL 3D + Node.js/Socket.io Realtime Server) tích hợp **18 game 3D WebGL**, **PlayForge Game Studio 3D**, **Đăng nhập Google + Lưu tiến trình Cloud**, và kết nối **4G / 5G / Wi-Fi** tự động!
 
 ---
 
-## 🚀 Cách chạy nhanh trên máy tính & điện thoại (Cùng Wi-Fi)
+## 📲 Tải trực tiếp file APK Android
+
+- **Link tải APK mới nhất (build tự động qua GitHub Actions):**  
+  [PlayForge-Android.apk (GitHub Releases latest)](https://github.com/hungktkthd/playforge-android/releases/download/latest/PlayForge-Android.apk)
+
+---
+
+## ✨ 18 Game 3D WebGL Tích Hợp Sẵn
+
+### ⚡ Hành động & Phản xạ
+1. **🏎️ Đua Xe Neon 3D** — 3 làn siêu tốc, Nitro & Khiên năng lượng
+2. **🧱 Xếp Tháp 3D** — Cắt khối vật lý & chuỗi Perfect Combo
+3. **🚀 Bắn Thiên Thạch 3D** — Phi thuyền không gian & sóng Siêu Đạn
+4. **🏓 Bóng Bàn Neon 3D** — Cyber Air-Hockey đấu AI
+5. **🐍 Đấu Trường Rắn 3D** — Đấu trường 2–4 người Online Realtime (3D/2D)
+6. **🤖 Đập Robot Neon 3D** — Đấu trường 3×3 phản xạ, Siêu Bot vàng & Bom đỏ
+7. **⚔️ Chém Hoa Quả 3D** — Vuốt chém đôi trái cây 3D & săn Siêu Sao vàng
+8. **🦅 Bay Vượt Cổng 3D** — Vỗ cánh bay qua cổng laser & vòng vàng bonus
+9. **🐸 Vượt Đường 3D** — Nhảy vượt cao tốc neon 3D vô tận
+
+### 🧠 Trí tuệ & Chiến thuật
+10. **⭕ Cờ Caro 3D** — Gomoku 15×15 Online 1v1 / Đấu Bot AI (có Hoàn tác & xoay bàn cờ)
+11. **🧠 Đố Vui Tốc Độ 3D** — Quiz Arena tối đa 8 người, 24 câu hỏi đa chủ đề
+12. **🧩 Xếp Gạch 3D** — Tetris 3D có Ghost Piece & lưu bàn cờ
+13. **🧊 Lật Thẻ Trí Nhớ 3D** — 3 cấp độ & thẻ 3D lật 180°
+14. **💣 Dò Mìn 3D Neon** — Bàn cờ 8×8 khối 3D, chạm đầu luôn an toàn & cắm cờ
+
+### ⚽ Thể thao & Độ chính xác
+15. **⚽ Sút Phạt 3D** — Raycast khung thành, góc chữ A & thủ môn AI
+16. **🎳 Bowling Neon 3D** — 10 pin vật lý 3D, Strike/Spare & thanh lực ném
+17. **🏀 Bóng Rổ Neon 3D** — SWISH, rổ di chuyển & ON FIRE x2 điểm
+18. **🎯 Bắn Bia Phản Xạ 3D** — Tâm vàng, combo & thống kê độ chính xác %
+
+> Tất cả 18 game đều hỗ trợ **Chơi đơn + Lưu tạm dừng**, **Đua điểm Online 60 giây trong phòng**, **Bảng xếp hạng**, **Giao diện thích ứng 390px – Desktop**, và **tùy chỉnh đồ họa 3D (`1.0x` / `1.5x` / `2.0x`)**.
+
+---
+
+## 🛠️ Tính năng nổi bật khác
+
+- **PlayForge Game Studio 3D**:
+  - Vẽ **Map 3D kéo-thả 15×11** (hỗ trợ cảm ứng Android, **Hoàn tác / Làm lại**, 3 mẫu nhanh, thống kê xu/robot).
+  - **Code HTML5 / Three.js SDK** kèm 4 mẫu sẵn (`Né Thiên Thạch`, `Sạc Lõi Năng Lượng`, `Vũ Trụ Khối 3D`, `Bắn Bong Bóng Neon`).
+  - **Nhúng Link Web Game** (Vercel, GitHub Pages, itch.io...).
+- **Phòng Online & Cộng đồng**:
+  - **⚡ Ghép Trận Nhanh (1 Chạm)**, **💬 Chat Sảnh Chung Online**, tạo phòng công khai/riêng tư, link mời `?joinRoom=CODE`, Chủ phòng đổi game ngay trong sảnh.
+- **Tài khoản & Tiến trình**:
+  - Đăng nhập **Google OAuth 2.0** (Chrome Custom Tab + Deep Link `com.playforge.arcade://auth/callback`) hoặc **Đồng bộ nhanh bằng Gmail**.
+  - **🔥 Điểm danh chuỗi ngày**, **Nhiệm Vụ Hôm Nay**, **🏆 Bộ Sưu Tập Danh Hiệu (20+ huy hiệu)**, **⭐ Yêu thích**, **🎲 Chơi ngẫu nhiên**, **Tìm kiếm đa năng**.
+- **Âm thanh & Giao diện**:
+  - **Nhạc nền Synthwave 3D** & **Hiệu ứng âm thanh (SFX)** bật/tắt hoàn toàn độc lập.
+  - 3 Theme: **Cyber Neon**, **Sunset Arcade**, **Emerald Matrix**.
+  - Kết nối **4G / 5G / Wi-Fi** tự động qua `public-server.json` (kèm `Dockerfile` và `render.yaml` để deploy cloud 24/7).
+
+---
+
+## 🚀 Chạy local & Kiểm thử tự động
 
 ```powershell
+# Khởi động Server + Web Hub (port 4000)
 cd C:\Users\MCC\.gemini\antigravity\scratch\playforge-android
 powershell -ExecutionPolicy Bypass -File .\start.ps1
-```
 
-- Mở trình duyệt tại: `http://localhost:4000`
-- Mở trên điện thoại Android cùng Wi-Fi bằng địa chỉ LAN in ra ở terminal (ví dụ: `http://192.168.1.x:4000`). Có thể chọn **Thêm vào màn hình chính (Add to Home Screen)** để chạy full-screen như app native.
+# Chạy Automated Smoke Tests (API + Auth + Badges + Socket.io)
+cd server
+npm test
+
+# Build giao diện & đồng bộ sang Android Capacitor
+cd ..\app
+npm run build
+npx cap sync android
+```
 
 ---
 
-## 📱 Cách đóng gói & xuất file APK Android (Capacitor)
+## 🔐 Bật Google OAuth 2.0 chính thức (tùy chọn)
 
-Dự án Android Studio hoàn chỉnh đã được tạo sẵn tại `app/android/`:
-
-1. Cài đặt **Android Studio** (có sẵn JDK & Android SDK).
-2. Nếu bạn có chỉnh sửa mã nguồn giao diện trong `app/src`, chạy lệnh đồng bộ:
-   ```powershell
-   cd app
-   npm run android:sync
-   ```
-3. Mở thư mục `app/android` bằng **Android Studio** (hoặc chạy `npm run android:open`).
-4. Trong Android Studio, chọn **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-5. Cài file `app/android/app/build/outputs/apk/debug/app-debug.apk` lên điện thoại Android!
-6. Mở app → tab **Hồ Sơ** → nhập địa chỉ IP LAN server (ví dụ `http://192.168.1.x:4000`) hoặc URL server bạn đã deploy lên Cloud (Render/Railway/VPS) rồi bấm **Kết nối**.
+Sao chép `server/.env.example` thành `server/.env` và điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, sau đó khởi động lại server.

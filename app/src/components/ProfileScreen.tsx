@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   Edit3,
   History,
@@ -111,6 +113,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   // Quick Gmail sync form (shown when GOOGLE_CLIENT_ID is not yet configured on server)
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [showOAuthGuide, setShowOAuthGuide] = useState(false);
+  const [showAllBadges, setShowAllBadges] = useState(true);
   const [gmailInput, setGmailInput] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -136,6 +139,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const level = profile.level || Math.floor(xp / 250) + 1;
   const xpInLevel = xp % 250;
   const xpPct = Math.min(100, Math.round((xpInLevel / 250) * 100));
+
+  const gm = progress.games || {};
+  const badgeSet = new Set(profile.badges || []);
+  const allBadgesCatalog = [
+    { label: '🎮 Tân binh', hint: 'Mở PlayForge 3D', unlocked: true },
+    { label: '🔥 Chiến binh năng nổ', hint: 'Chơi từ 3 lượt', unlocked: badgeSet.has('🔥 Chiến binh năng nổ') || computedTotalPlays >= 3 },
+    { label: '🏆 Chiến thắng đầu tiên', hint: 'Thắng 1 trận bất kỳ', unlocked: badgeSet.has('🏆 Chiến thắng đầu tiên') || computedTotalWins >= 1 },
+    { label: '⭕ Kỳ thủ Caro', hint: 'Thắng Cờ Caro 3D', unlocked: badgeSet.has('⭕ Kỳ thủ Caro') || (gm.caro?.wins || 0) >= 1 },
+    { label: '🐍 Thợ săn Rắn Neon', hint: 'Rắn 3D ≥ 50 đ', unlocked: badgeSet.has('🐍 Thợ săn Rắn Neon') || (gm.snake?.bestScore || 0) >= 50 },
+    { label: '🧠 Bộ não siêu tốc', hint: 'Đố vui 3D ≥ 1000 đ', unlocked: badgeSet.has('🧠 Bộ não siêu tốc') || (gm.quiz?.bestScore || 0) >= 1000 },
+    { label: '🏎️ Tay đua Neon 3D', hint: 'Đua xe 3D ≥ 150 đ', unlocked: badgeSet.has('🏎️ Tay đua Neon 3D') || (gm.racing3d?.bestScore || 0) >= 150 },
+    { label: '🧱 Kiến trúc sư 3D', hint: 'Xếp tháp 3D ≥ 100 đ', unlocked: badgeSet.has('🧱 Kiến trúc sư 3D') || (gm.stack3d?.bestScore || 0) >= 100 },
+    { label: '🚀 Chiến binh Vũ trụ', hint: 'Bắn thiên thạch ≥ 150 đ', unlocked: badgeSet.has('🚀 Chiến binh Vũ trụ') || (gm.shooter3d?.bestScore || 0) >= 150 },
+    { label: '🏓 Cao thủ Bóng Bàn 3D', hint: 'Bóng bàn 3D ≥ 120 đ', unlocked: badgeSet.has('🏓 Cao thủ Bóng Bàn 3D') || (gm.pong3d?.bestScore || 0) >= 120 },
+    { label: '🧊 Siêu Trí Nhớ 3D', hint: 'Lật thẻ 3D ≥ 300 đ', unlocked: badgeSet.has('🧊 Siêu Trí Nhớ 3D') || (gm.memory3d?.bestScore || 0) >= 300 },
+    { label: '🧩 Bậc Thầy Xếp Gạch 3D', hint: 'Xếp gạch 3D ≥ 300 đ', unlocked: badgeSet.has('🧩 Bậc Thầy Xếp Gạch 3D') || (gm.tetris3d?.bestScore || 0) >= 300 },
+    { label: '⚽ Vua Phá Lưới 3D', hint: 'Sút phạt 3D ≥ 200 đ', unlocked: badgeSet.has('⚽ Vua Phá Lưới 3D') || (gm.penalty3d?.bestScore || 0) >= 200 },
+    { label: '🎳 Vua Strike 3D', hint: 'Bowling 3D ≥ 300 đ', unlocked: badgeSet.has('🎳 Vua Strike 3D') || (gm.bowling3d?.bestScore || 0) >= 300 },
+    { label: '🤖 Thợ Săn Robot 3D', hint: 'Đập robot 3D ≥ 240 đ', unlocked: badgeSet.has('🤖 Thợ Săn Robot 3D') || (gm.whack3d?.bestScore || 0) >= 240 },
+    { label: '🏀 Vua Bóng Rổ 3D', hint: 'Bóng rổ 3D ≥ 250 đ', unlocked: badgeSet.has('🏀 Vua Bóng Rổ 3D') || (gm.basketball3d?.bestScore || 0) >= 250 },
+    { label: '⚔️ Kiếm Sĩ 3D', hint: 'Chém quả 3D ≥ 250 đ', unlocked: badgeSet.has('⚔️ Kiếm Sĩ 3D') || (gm.fruitslice3d?.bestScore || 0) >= 250 },
+    { label: '🦅 Phi Công Cừ Khôi 3D', hint: 'Bay cổng 3D ≥ 200 đ', unlocked: badgeSet.has('🦅 Phi Công Cừ Khôi 3D') || (gm.flappy3d?.bestScore || 0) >= 200 },
+    { label: '🐸 Bậc Thầy Vượt Đường 3D', hint: 'Vượt đường 3D ≥ 200 đ', unlocked: badgeSet.has('🐸 Bậc Thầy Vượt Đường 3D') || (gm.crossy3d?.bestScore || 0) >= 200 },
+    { label: '💣 Chuyên Gia Gỡ Mìn 3D', hint: 'Dò mìn 3D ≥ 200 đ', unlocked: badgeSet.has('💣 Chuyên Gia Gỡ Mìn 3D') || (gm.mine3d?.bestScore || 0) >= 200 },
+    { label: '🎯 Xạ Thủ Siêu Hạng 3D', hint: 'Bắn bia 3D ≥ 300 đ', unlocked: badgeSet.has('🎯 Xạ Thủ Siêu Hạng 3D') || (gm.target3d?.bestScore || 0) >= 300 },
+    { label: '🛠️ Nhà sáng tạo Game', hint: 'Đăng 1 game tự tạo', unlocked: badgeSet.has('🛠️ Nhà sáng tạo Game') || myGames.length > 0 },
+  ];
+  const unlockedBadgesCount = allBadgesCatalog.filter((b) => b.unlocked).length;
 
   const saveProfileForm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -373,6 +404,46 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 )}
               </div>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* Achievements / Badges Gallery */}
+      <div className="glass-panel rounded-3xl p-4 space-y-3">
+        <button
+          type="button"
+          onClick={() => setShowAllBadges((v) => !v)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-400" /> Bộ Sưu Tập Danh Hiệu ({unlockedBadgesCount}/{allBadgesCatalog.length})
+          </h2>
+          {showAllBadges ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
+
+        {showAllBadges && (
+          <div className="grid grid-cols-2 gap-2">
+            {allBadgesCatalog.map((b) => (
+              <div
+                key={b.label}
+                className={`rounded-2xl p-2.5 border ${
+                  b.unlocked
+                    ? 'bg-amber-500/10 border-amber-400/45'
+                    : 'bg-slate-950/60 border-slate-800/80 opacity-65'
+                }`}
+              >
+                <div className="text-[11px] font-black text-white leading-tight">
+                  {b.label}
+                </div>
+                <div className={`text-[10px] mt-0.5 leading-tight ${b.unlocked ? 'text-emerald-300 font-bold' : 'text-slate-400'}`}>
+                  {b.unlocked ? '✅ Đã mở khóa' : `🔒 ${b.hint}`}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
