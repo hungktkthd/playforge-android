@@ -1,0 +1,592 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Crown,
+  DoorOpen,
+  LogOut,
+  Play,
+  Plus,
+  Send,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
+import type { Socket } from 'socket.io-client';
+import type { CustomGame, PlayerProfile, RoomFull, RoomSummary } from '../types';
+import { BUILTIN_GAMES } from '../lib/api';
+import { CaroGame } from '../games/CaroGame';
+import { QuizGame } from '../games/QuizGame';
+import { SnakeGame } from '../games/SnakeGame';
+import { CustomGameRunner } from '../games/CustomGameRunner';
+
+interface RoomsScreenProps {
+  profile: PlayerProfile;
+  socket: Socket;
+  connected: boolean;
+  publicRooms: RoomSummary[];
+  activeRoom: RoomFull | null;
+  customGames: CustomGame[];
+  onCreateRoom: (opts: {
+    gameId: string;
+    gameTitle: string;
+    gameIcon: string;
+    roomName: string;
+    isPublic: boolean;
+  }) => void;
+  onJoinRoom: (code: string) => void;
+  onLeaveRoom: () => void;
+  onSubmitScore: (gameId: string, gameName: string, score: number) => void;
+  onNotify: (msg: string) => void;
+}
+
+export const RoomsScreen: React.FC<RoomsScreenProps> = ({
+  profile,
+  socket,
+  connected,
+  publicRooms,
+  activeRoom,
+  customGames,
+  onCreateRoom,
+  onJoinRoom,
+  onLeaveRoom,
+  onSubmitScore,
+  onNotify,
+}) => {
+  const [joinCode, setJoinCode] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [selectedGameId, setSelectedGameId] = useState<string>('caro');
+  const [roomName, setRoomName] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const [chatText, setChatText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [raceNow, setRaceNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (activeRoom?.gameState?.type !== 'custom-race') return;
+    const id = setInterval(() => setRaceNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [activeRoom?.gameState?.type]);
+
+  const allSelectableGames = [
+    ...BUILTIN_GAMES.map((g) => ({ id: g.id, title: g.title, icon: g.icon, badge: 'Online Gốc' })),
+    ...customGames.map((g) => ({ id: g.id, title: g.title, icon: g.icon, badge: 'Game Tự Tạo' })),
+  ];
+
+  // ACTIVE ROOM VIEW
+  if (activeRoom) {
+    const isHost = activeRoom.hostId === socket.id;
+    const isPlayingOrFinished = activeRoom.status === 'playing' || activeRoom.status === 'finished';
+
+    const copyCode = () => {
+      navigator.clipboard?.writeText(activeRoom.code).catch(() => {});
+      setCopied(true);
+      onNotify(`Đã sao chép mã phòng: ${activeRoom.code}`);
+      setTimeout(() => setCopied(false), 1800);
+    };
+
+    const handleStart = () => {
+      socket.emit('room:start', (res: { ok: boolean; error?: string }) => {
+        if (!res?.ok && res?.error) onNotify(res.error);
+      });
+    };
+
+    const handleRematch = () => {
+      socket.emit('room:rematch');
+    };
+
+    const sendChat = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!chatText.trim()) return;
+      socket.emit('room:chat', chatText.trim());
+      setChatText('');
+    };
+
+    // PLAYING OR FINISHED ARENA
+    if (isPlayingOrFinished) {
+      const customTarget = customGames.find((g) => g.id === activeRoom.gameId);
+      const raceState = activeRoom.gameState?.type === 'custom-race' ? activeRoom.gameState : null;
+      const raceRanked = raceState
+        ? activeRoom.players
+            .map((p) => ({ ...p, score: raceState.scores?.[p.id] || 0 }))
+            .sort((a, b) => b.score - a.score)
+        : [];
+      const raceLeftSec = raceState ? Math.max(0, Math.ceil((raceState.endsAt - raceNow) / 1000)) : 0;
+
+      return (
+        <div className="flex flex-col h-[calc(100dvh-88px)] max-w-2xl mx-auto">
+          {/* Top Room Game Bar */}
+          <div className="px-3 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xl">{activeRoom.gameIcon}</span>
+              <div className="min-w-0">
+                <div className="text-xs font-black text-white truncate">{activeRoom.gameTitle}</div>
+                <div className="text-[10px] text-cyan-400 font-bold">
+                  Phòng {activeRoom.code} • {activeRoom.players.length} người chơi
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {isHost && (
+                <button
+                  type="button"
+                  onClick={handleRematch}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-[11px] font-bold text-slate-200 border border-slate-700"
+                >
+                  Về sảnh
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onLeaveRoom}
+                className="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Thoát
+              </button>
+            </div>
+          </div>
+
+          {/* Live Game Surface */}
+          <div className="flex-1 overflow-y-auto relative">
+            {activeRoom.gameId === 'caro' && (
+              <CaroGame
+                profile={profile}
+                socket={socket}
+                room={activeRoom}
+                onRematch={handleRematch}
+              />
+            )}
+            {activeRoom.gameId === 'quiz' && (
+              <QuizGame
+                profile={profile}
+                socket={socket}
+                room={activeRoom}
+                onRematch={handleRematch}
+              />
+            )}
+            {activeRoom.gameId === 'snake' && (
+              <SnakeGame
+                profile={profile}
+                socket={socket}
+                room={activeRoom}
+                onRematch={handleRematch}
+              />
+            )}
+            {customTarget && raceState && (
+              <div className="flex flex-col h-full">
+                {/* Live Multiplayer Custom Score-Race Ticker */}
+                <div className="px-3 py-2 bg-slate-900/95 border-b border-cyan-500/30 flex items-center justify-between gap-2">
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                    {raceRanked.map((p, idx) => (
+                      <div
+                        key={p.id}
+                        className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center gap-1.5"
+                      >
+                        <span className="text-amber-400 font-black">#{idx + 1}</span>
+                        <span>{p.avatar}</span>
+                        <span className="font-bold max-w-[65px] truncate">{p.name}</span>
+                        <span className="font-black text-cyan-400">{p.score}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">
+                    ⏱ {raceLeftSec}s
+                  </div>
+                </div>
+
+                <div className="flex-1 relative">
+                  <CustomGameRunner
+                    game={customTarget}
+                    profile={profile}
+                    socket={socket}
+                    inRoom
+                    onSubmitScore={(sc) => onSubmitScore(customTarget.id, customTarget.title, sc)}
+                  />
+
+                  {activeRoom.status === 'finished' && (
+                    <div className="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center gap-3 z-20">
+                      <Trophy className="w-12 h-12 text-amber-400" />
+                      <h3 className="text-xl font-black text-white">HẾT GIỜ ĐUA ĐIỂM!</h3>
+                      <div className="w-full max-w-xs space-y-2">
+                        {raceRanked.map((p, i) => (
+                          <div
+                            key={p.id}
+                            className="glass-panel rounded-xl px-3.5 py-2.5 flex items-center justify-between text-sm"
+                          >
+                            <span className="font-bold">
+                              #{i + 1} {p.avatar} {p.name}
+                            </span>
+                            <span className="font-black text-cyan-400">{p.score} đ</span>
+                          </div>
+                        ))}
+                      </div>
+                      {isHost && (
+                        <button
+                          type="button"
+                          onClick={handleRematch}
+                          className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 font-black text-white"
+                        >
+                          Về sảnh & Đua lại
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // WAITING LOBBY VIEW
+    return (
+      <div className="px-4 pt-3 pb-28 max-w-2xl mx-auto space-y-4">
+        <div className="glass-panel rounded-3xl p-4 border-cyan-500/30 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-2xl">
+                {activeRoom.gameIcon}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-cyan-300">{activeRoom.gameTitle}</div>
+                <h2 className="text-base font-black text-white">{activeRoom.name}</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onLeaveRoom}
+              className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Rời phòng
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between bg-slate-950/80 rounded-2xl px-4 py-3 border border-slate-800">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                Mã mời bạn bè
+              </div>
+              <div className="text-2xl font-black tracking-[0.25em] text-cyan-400">
+                {activeRoom.code}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={copyCode}
+              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1.5"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              {copied ? 'Đã copy' : 'Sao chép'}
+            </button>
+          </div>
+        </div>
+
+        {/* Player Roster */}
+        <div className="glass-panel rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+            <span>
+              Người chơi ({activeRoom.players.length}/{activeRoom.maxPlayers})
+            </span>
+            <span className="text-cyan-400">
+              {activeRoom.isPublic ? 'Phòng Công Khai' : 'Phòng Riêng Tư'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {activeRoom.players.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xl">{p.avatar}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate flex items-center gap-1">
+                      {p.name}
+                      {p.id === activeRoom.hostId && (
+                        <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      )}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {p.id === socket.id ? 'Bạn' : 'Người chơi'}
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    p.ready || p.id === activeRoom.hostId
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {p.id === activeRoom.hostId ? 'CHỦ PHÒNG' : p.ready ? 'SẴN SÀNG' : 'CHỜ'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-2 flex gap-2">
+            {isHost ? (
+              <button
+                type="button"
+                onClick={handleStart}
+                className="touch-btn w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+              >
+                <Play className="w-4 h-4 fill-current" /> BẮT ĐẦU TRẬN ĐẤU
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => socket.emit('room:ready')}
+                className="touch-btn w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-black text-sm"
+              >
+                Đổi trạng thái Sẵn sàng
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Live Room Chat */}
+        <div className="glass-panel rounded-2xl p-3.5 space-y-2.5">
+          <div className="text-xs font-bold text-slate-300">Trò chuyện trong phòng</div>
+          <div className="h-44 overflow-y-auto space-y-1.5 pr-1">
+            {activeRoom.messages.map((m) => (
+              <div
+                key={m.id}
+                className={`text-xs px-2.5 py-1.5 rounded-xl ${
+                  m.system
+                    ? 'bg-slate-900/50 text-cyan-300/90 italic text-[11px]'
+                    : m.senderId === socket.id
+                    ? 'bg-cyan-500/15 border border-cyan-500/20 text-slate-100'
+                    : 'bg-slate-900/80 text-slate-200'
+                }`}
+              >
+                {!m.system && (
+                  <span className="font-extrabold text-cyan-300 mr-1.5">
+                    {m.avatar} {m.senderName}:
+                  </span>
+                )}
+                <span>{m.text}</span>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={sendChat} className="flex gap-2">
+            <input
+              type="text"
+              value={chatText}
+              onChange={(e) => setChatText(e.target.value)}
+              placeholder="Nhắn tin cho phòng..."
+              className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white outline-none focus:border-cyan-500/60"
+            />
+            <button
+              type="submit"
+              className="px-3.5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ROOMS BROWSER VIEW
+  return (
+    <div className="px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-black text-white">Phòng Chơi Online</h1>
+          <p className="text-xs text-slate-400">
+            {connected ? 'Tạo phòng mới hoặc nhập mã 4 ký tự để chơi chung' : 'Đang kết nối máy chủ realtime...'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowCreate(true)}
+          className="touch-btn px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-cyan-500/20"
+        >
+          <Plus className="w-4 h-4" /> Tạo phòng
+        </button>
+      </div>
+
+      {/* Quick Join by Code */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (joinCode.trim()) onJoinRoom(joinCode.trim().toUpperCase());
+        }}
+        className="glass-panel rounded-2xl p-3 flex gap-2"
+      >
+        <input
+          type="text"
+          maxLength={6}
+          value={joinCode}
+          onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+          placeholder="Nhập mã phòng (VD: K7M2)"
+          className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm font-black tracking-widest uppercase text-cyan-300 placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-normal outline-none focus:border-cyan-500/60"
+        />
+        <button
+          type="submit"
+          className="touch-btn px-4 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs flex items-center gap-1.5"
+        >
+          <DoorOpen className="w-4 h-4" /> Vào ngay
+        </button>
+      </form>
+
+      {/* Public Rooms List */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+          <span className="flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-cyan-400" /> Phòng công khai ({publicRooms.length})
+          </span>
+          <button
+            type="button"
+            onClick={() => socket.emit('lobby:get')}
+            className="text-cyan-400 hover:underline"
+          >
+            Làm mới
+          </button>
+        </div>
+
+        {publicRooms.length === 0 ? (
+          <div className="glass-panel rounded-3xl p-8 text-center space-y-3">
+            <div className="text-4xl">🎮</div>
+            <h3 className="text-sm font-extrabold text-white">Chưa có phòng công khai nào</h3>
+            <p className="text-xs text-slate-400 max-w-xs mx-auto">
+              Hãy tạo phòng đầu tiên và gửi mã 4 ký tự cho bạn bè cùng chiến Caro, Đố Vui, Rắn Neon hoặc Đua Điểm Game Tự Tạo!
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCreate(true)}
+              className="px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs"
+            >
+              + Tạo phòng đầu tiên
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {publicRooms.map((r) => (
+              <div
+                key={r.code}
+                className="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-2xl shrink-0">
+                    {r.gameIcon}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-black text-white truncate">{r.name}</h3>
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
+                        {r.code}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {r.gameTitle} • Chủ phòng: {r.hostName}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs font-bold text-slate-300">
+                    {r.playerCount}/{r.maxPlayers}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={r.playerCount >= r.maxPlayers || r.status === 'playing'}
+                    onClick={() => onJoinRoom(r.code)}
+                    className="touch-btn px-3.5 py-2 rounded-xl bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs"
+                  >
+                    {r.status === 'playing' ? 'Đang chơi' : 'Tham gia'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Create Room Modal */}
+      {showCreate && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+          <div className="w-full max-w-md bg-[#11172A] border border-cyan-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-white">Tạo Phòng Chơi Online</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="p-1.5 rounded-xl bg-slate-800 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300">Chọn trò chơi</label>
+              <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                {allSelectableGames.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSelectedGameId(g.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition ${
+                      selectedGameId === g.id
+                        ? 'bg-cyan-500/20 border-cyan-400 text-white'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-xs font-bold truncate">
+                      <span className="text-lg">{g.icon}</span> {g.title}
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950 text-cyan-300 shrink-0">
+                      {g.badge}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300">Tên phòng (tuỳ chọn)</label>
+              <input
+                type="text"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                placeholder={`Phòng của ${profile.name}`}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <label className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 cursor-pointer">
+              <span className="text-xs font-bold text-slate-200">Hiển thị trong danh sách phòng công khai</span>
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(e) => setIsPublic(e.target.checked)}
+                className="accent-cyan-500 w-4 h-4"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                const chosen = allSelectableGames.find((g) => g.id === selectedGameId) || allSelectableGames[0];
+                onCreateRoom({
+                  gameId: chosen.id,
+                  gameTitle: chosen.title,
+                  gameIcon: chosen.icon,
+                  roomName: roomName.trim() || `Phòng ${chosen.title}`,
+                  isPublic,
+                });
+                setShowCreate(false);
+                setRoomName('');
+              }}
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 text-white font-black text-sm"
+            >
+              Tạo phòng ngay
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
