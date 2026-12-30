@@ -187,6 +187,7 @@ export const Hockey3DGame: React.FC<Hockey3DGameProps> = ({
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 80);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setClearColor('#070b18', 1);
     renderer.setPixelRatio(get3DPixelRatio());
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -733,8 +734,8 @@ export const Hockey3DGame: React.FC<Hockey3DGameProps> = ({
       </div>
 
       {/* 3D Canvas */}
-      <div className={`relative flex-1 w-full overflow-hidden ${inRoom ? 'min-h-[220px]' : 'min-h-[300px]'}`}>
-        <div ref={mountRef} className="w-full h-full" />
+      <div className={`relative flex-1 w-full overflow-hidden bg-[#070b18] ${inRoom ? 'min-h-[220px]' : 'min-h-[300px]'}`}>
+        <div ref={mountRef} className="w-full h-full bg-[#070b18]" />
 
         {banner && phase === 'playing' && (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-cyan-400/50 text-cyan-200 font-black text-xs whitespace-nowrap shadow-xl">

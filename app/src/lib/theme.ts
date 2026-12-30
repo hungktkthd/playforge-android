@@ -120,7 +120,7 @@ export function disposeRendererSafely(
   try {
     const gl = renderer.getContext?.();
     if (gl) {
-      gl.clearColor(0, 0, 0, 0);
+      gl.clearColor(7 / 255, 11 / 255, 24 / 255, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
   } catch {
@@ -128,6 +128,8 @@ export function disposeRendererSafely(
   }
   const el = renderer.domElement;
   if (el) {
+    el.style.backgroundColor = '#070b18';
+    el.style.opacity = '0';
     el.style.visibility = 'hidden';
     el.style.display = 'none';
     el.remove();

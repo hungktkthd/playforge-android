@@ -904,7 +904,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               🌐 Link chơi 4G / 5G / Wi-Fi bất kỳ đâu (HTTPS):
             </div>
             <div className="flex flex-col gap-2">
-              <code className="w-full overflow-x-auto whitespace-nowrap no-scrollbar block text-[10px] sm:text-[11px] font-mono text-white bg-slate-950/80 px-2.5 py-2 rounded-lg">
+              <code
+                title={health.publicUrl}
+                className="w-full overflow-x-auto whitespace-nowrap no-scrollbar select-all block text-[10px] sm:text-[11px] font-mono text-white bg-slate-950/80 px-2.5 py-2 rounded-lg"
+              >
                 {health.publicUrl}
               </code>
               <div className="grid grid-cols-2 gap-2">

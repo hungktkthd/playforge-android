@@ -378,6 +378,7 @@ export const BlockFit3DGame: React.FC<BlockFit3DGameProps> = ({
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setClearColor('#070b18', 1);
     renderer.setPixelRatio(get3DPixelRatio());
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -580,8 +581,8 @@ export const BlockFit3DGame: React.FC<BlockFit3DGameProps> = ({
       </div>
 
       {/* 3D Canvas */}
-      <div className={`relative flex-1 w-full overflow-hidden ${inRoom ? 'min-h-[200px]' : 'min-h-[280px]'}`}>
-        <div ref={mountRef} className="w-full h-full" />
+      <div className={`relative flex-1 w-full overflow-hidden bg-[#070b18] ${inRoom ? 'min-h-[200px]' : 'min-h-[280px]'}`}>
+        <div ref={mountRef} className="w-full h-full bg-[#070b18]" />
 
         {phase === 'ready' && (
           <div className="absolute inset-0 bg-slate-950/38 backdrop-blur-[1px] flex flex-col items-center justify-center p-5 text-center gap-3">
